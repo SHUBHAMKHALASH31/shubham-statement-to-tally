@@ -388,7 +388,7 @@
 
     <div class="mapbox" id="mapBox">
       <h3>Ledger mapping</h3>
-      <p class="sub">Import your ledger list once, then choosing is easy. Search a party name, select all matching entries, write the ledger name and save — all of them go to that one ledger. You can also choose a ledger one by one in each entry row.</p>
+      <p class="sub">Import your ledger list once, then choosing is easy. Search a party name, select all matching entries, write the ledger name and save — all of them go to that one ledger. You can also choose a ledger one by one in each entry row. If an entry should stay in Suspense, select it and use Keep selected in Suspense — or choose Suspense in its Ledger box.</p>
       <p class="mapstatus" id="mapStatus">Upload a statement to start mapping.</p>
 
       <div class="maptools" style="margin-top:0">
@@ -443,6 +443,7 @@
         <button type="button" class="btn ghost small" id="clearSelectionBtn">Clear selection</button>
         <span class="selcount" id="selCount">0 selected</span>
         <button type="button" class="btn primary small" id="bulkApplyBtn">Save ledger for selected entries</button>
+        <button type="button" class="btn ghost small" id="keepSuspenseBtn">Keep selected in Suspense</button>
       </div>
       <div id="mapMsg"></div>
     </div>
@@ -496,7 +497,7 @@
     <h3>No entries were found in my PDF. What should I do?</h3>
     <p>Entries cannot be read from a scanned photo PDF. Download an Excel or CSV statement from your bank website or app and upload that instead, or copy-paste rows from Excel. For a password-protected PDF, you will be asked for the password, which also stays in your browser.</p>
     <h3>Do I have to map every entry?</h3>
-    <p>No. Map the entries you know — one by one, or search a party name, select all matching entries and save one ledger for all of them. Any entry you leave unmapped goes to Suspense, so your bank balance stays correct and you can move it later in Tally.</p>
+    <p>No. Map the entries you know — one by one, or search a party name, select all matching entries and save one ledger for all of them. Any entry you leave unmapped goes to Suspense, so your bank balance stays correct and you can move it later in Tally. You can also clearly keep selected entries in Suspense with the Keep selected in Suspense button.</p>
     <h3>How do I import my ledger list?</h3>
     <p>Use the Import ledger list button above. You can import a Tally XML export, or an Excel, CSV or text file with ledger names — or simply paste the names. After that, choosing a ledger is easy: start typing and pick from the list. If a ledger you write is not in the imported list, the XML file creates it in Tally by itself.</p>
     <h3>What happens to cash entries?</h3>
@@ -1189,6 +1190,8 @@ function entriesToCsv(entries, suspenseLedger){
     Object.keys(savedLedgers).forEach(function(k){ merged[k] = savedLedgers[k]; });
     Object.keys(importedLedgers).forEach(function(k){ merged[k] = importedLedgers[k]; });
     if (!merged[ledgerKey("Cash")]) merged[ledgerKey("Cash")] = { name: "Cash", parent: "Cash-in-Hand" };
+    var suspName = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
+    if (!merged[ledgerKey(suspName)]) merged[ledgerKey(suspName)] = { name: suspName, parent: "Suspense A/c" };
     var bankKey = ledgerKey($("bankLedger").value);
     var names = Object.keys(merged)
       .filter(function(k){ return k !== bankKey; })
@@ -1228,30 +1231,45 @@ function entriesToCsv(entries, suspenseLedger){
     return out;
   }
   function updateMapStatus(){
-    var mapped = 0, contra = 0, selected = 0;
+    var mapped = 0, kept = 0, contra = 0, selected = 0;
     var susp = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
     entries.forEach(function(e){
-      if (normLedgerName(e.ledger)) mapped++;
+      if (e.keepSuspense) kept++;
+      else if (normLedgerName(e.ledger)) mapped++;
       if (voucherTypeFor(e, susp) === "Contra") contra++;
       if (e.selected) selected++;
     });
+    var unmapped = entries.length - mapped - kept;
     if (!entries.length){
       $("mapStatus").textContent = "Upload a statement to start mapping.";
     } else {
       $("mapStatus").textContent =
         mapped + " of " + entries.length + " entries mapped" +
-        (entries.length - mapped ? " · " + (entries.length - mapped) + " will go to " + susp : " · all entries mapped") +
+        (kept ? " · " + kept + " kept in " + susp : "") +
+        (unmapped ? " · " + unmapped + " not mapped yet (will go to " + susp + ")" : "") +
+        (!kept && !unmapped ? " · all entries mapped" : "") +
         (contra ? " · " + contra + " cash " + (contra === 1 ? "entry" : "entries") + " as Contra" : "");
     }
     $("selCount").textContent = selected + " selected";
     $("bulkApplyBtn").disabled = selected === 0;
+    $("keepSuspenseBtn").disabled = selected === 0;
     var vis = visibleIndexes();
     var visSelected = vis.filter(function(i){ return entries[i].selected; }).length;
     var allBox = $("selectAllMatching");
     allBox.checked = vis.length > 0 && visSelected === vis.length;
     allBox.indeterminate = visSelected > 0 && visSelected < vis.length;
   }
+  function suspenseName(){ return normLedgerName($("suspenseLedger").value) || "SUSPENSE"; }
+  function markKeepSuspense(e){
+    e.ledger = "";
+    e.ledgerGroup = "Suspense A/c";
+    e.keepSuspense = true;
+  }
   function applySavedMapping(e){
+    if (e.keepSuspense || ledgerKey(e.ledger) === ledgerKey(suspenseName())){
+      markKeepSuspense(e);
+      return;
+    }
     if (normLedgerName(e.ledger)){
       if (!normLedgerName(e.ledgerGroup)){
         var known = knownLedger(e.ledger);
@@ -1263,8 +1281,12 @@ function entriesToCsv(entries, suspenseLedger){
     var narr = String(e.narration || "").toLowerCase();
     for (var i = 0; i < savedRules.length; i++){
       if (narr.indexOf(String(savedRules[i].keyword).toLowerCase()) >= 0){
-        e.ledger = savedRules[i].ledger;
-        e.ledgerGroup = savedRules[i].group || "";
+        if (savedRules[i].keepSuspense || ledgerKey(savedRules[i].ledger) === ledgerKey(suspenseName())){
+          markKeepSuspense(e);
+        } else {
+          e.ledger = savedRules[i].ledger;
+          e.ledgerGroup = savedRules[i].group || "";
+        }
         return;
       }
     }
@@ -1278,6 +1300,7 @@ function entriesToCsv(entries, suspenseLedger){
       e.selected = false;
       e.ledger = normLedgerName(e.ledger);
       e.ledgerGroup = normLedgerName(e.ledgerGroup);
+      e.keepSuspense = !!e.keepSuspense;
       applySavedMapping(e);
     });
     return list;
@@ -1391,26 +1414,37 @@ function entriesToCsv(entries, suspenseLedger){
       });
       row.appendChild(cell("c-bal", "Balance ₹", balInp));
 
-      var ledInp = textInput(e.ledger || "", "ledger" + (normLedgerName(e.ledger) ? " mapped" : ""), "Ledger");
+      var ledInp = textInput(
+        e.keepSuspense ? suspenseName() : (e.ledger || ""),
+        "ledger" + (normLedgerName(e.ledger) || e.keepSuspense ? " mapped" : ""), "Ledger");
       ledInp.setAttribute("list", "ledgerOptions");
       ledInp.placeholder = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
       ledInp.addEventListener("input", function(){
         e.ledger = normLedgerName(ledInp.value);
+        e.keepSuspense = false;
         ledInp.classList.toggle("mapped", !!e.ledger);
         updateMapStatus();
       });
       ledInp.addEventListener("change", function(){
-        e.ledger = normLedgerName(ledInp.value);
-        ledInp.value = e.ledger;
-        if (e.ledger){
+        var chosen = normLedgerName(ledInp.value);
+        if (chosen && ledgerKey(chosen) === ledgerKey(suspenseName())){
+          markKeepSuspense(e);
+          ledInp.value = suspenseName();
+        } else if (chosen){
+          e.ledger = chosen;
+          e.keepSuspense = false;
+          ledInp.value = e.ledger;
           var known = knownLedger(e.ledger);
           e.ledgerGroup = isCashLedger(e.ledger) ? "Cash-in-Hand" :
             (known && known.parent ? known.parent : $("bulkGroup").value);
           rememberLedger(e.ledger, e.ledgerGroup);
         } else {
+          e.ledger = "";
           e.ledgerGroup = "";
+          e.keepSuspense = false;
+          ledInp.value = "";
         }
-        ledInp.classList.toggle("mapped", !!e.ledger);
+        ledInp.classList.toggle("mapped", !!e.ledger || e.keepSuspense);
         updateMapStatus();
       });
       row.appendChild(cell("c-ledger", "Ledger", ledInp));
@@ -1627,7 +1661,7 @@ function entriesToCsv(entries, suspenseLedger){
     entries.push({
       date: today.getFullYear() + "-" + pad2(today.getMonth() + 1) + "-" + pad2(today.getDate()),
       narration: "", ref: "", debit: 0, credit: 0, balance: null,
-      ledger: "", ledgerGroup: "", selected: false
+      ledger: "", ledgerGroup: "", selected: false, keepSuspense: false
     });
     render();
   }
@@ -1716,7 +1750,7 @@ function entriesToCsv(entries, suspenseLedger){
       existingLedgers: Object.keys(importedLedgers).map(function(k){ return importedLedgers[k].name; })
     });
     download(fileBase() + ".xml", xml, "application/xml;charset=utf-8");
-    var mappedCount = entries.filter(function(e){ return normLedgerName(e.ledger); }).length;
+    var mappedCount = entries.filter(function(e){ return !e.keepSuspense && normLedgerName(e.ledger); }).length;
     var contraCount = entries.filter(function(e){
       return voucherTypeFor(e, $("suspenseLedger").value) === "Contra";
     }).length;
@@ -1881,6 +1915,10 @@ function entriesToCsv(entries, suspenseLedger){
       showMsg($("mapMsg"), "err", "✕ This is the bank ledger itself. Choose a different ledger for these entries.");
       return;
     }
+    if (ledgerKey(ledger) === ledgerKey(suspenseName())){
+      keepSelectedInSuspense(selected);
+      return;
+    }
     var imported = importedLedgers[ledgerKey(ledger)];
     if (imported) ledger = imported.name;
     var group = isCashLedger(ledger) ? "Cash-in-Hand" :
@@ -1888,6 +1926,7 @@ function entriesToCsv(entries, suspenseLedger){
     selected.forEach(function(e){
       e.ledger = ledger;
       e.ledgerGroup = group;
+      e.keepSuspense = false;
       e.selected = false;
     });
     rememberLedger(ledger, group);
@@ -1910,8 +1949,37 @@ function entriesToCsv(entries, suspenseLedger){
           ? "If this ledger does not exist in Tally, the XML file will create it under “" + group + "” by itself."
           : "Ledger creation is off — make sure this ledger already exists in Tally."));
   });
+  function keepSelectedInSuspense(selected){
+    var susp = suspenseName();
+    selected.forEach(function(e){
+      markKeepSuspense(e);
+      e.selected = false;
+    });
+    var keyword = $("mapSearch").value.trim();
+    if (keyword.length >= 3){
+      savedRules = savedRules.filter(function(r){
+        return String(r.keyword).toLowerCase() !== keyword.toLowerCase();
+      });
+      savedRules.push({ keyword: keyword, ledger: susp, group: "Suspense A/c", keepSuspense: true });
+      saveLedgerStore();
+      rebuildLedgerOptions();
+    }
+    render();
+    showMsg($("mapMsg"), "ok",
+      "✓ <b>Kept in " + susp.replace(/[<>&"]/g, "") + "</b> — " + selected.length +
+      (selected.length === 1 ? " entry" : " entries") +
+      " will stay in Suspense. You can map " + (selected.length === 1 ? "it" : "them") + " to a ledger any time before downloading.");
+  }
+  $("keepSuspenseBtn").addEventListener("click", function(){
+    var selected = entries.filter(function(e){ return e.selected; });
+    if (!selected.length){
+      showMsg($("mapMsg"), "err", "✕ First select entries — search a party name, then tick Select all matching.");
+      return;
+    }
+    keepSelectedInSuspense(selected);
+  });
   $("bankLedger").addEventListener("change", function(){ rebuildLedgerOptions(); render(); });
-  $("suspenseLedger").addEventListener("change", render);
+  $("suspenseLedger").addEventListener("change", function(){ rebuildLedgerOptions(); render(); });
 
   loadLedgerStore();
   rebuildLedgerOptions();
