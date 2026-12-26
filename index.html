@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Shubham Statement to Tally — Bank Statement to Tally XML, No Login</title>
-<meta name="description" content="Convert a bank statement PDF, Excel or CSV into a Tally Prime XML file. No login, free, entries go to Suspense. Your file stays in your browser." />
+<meta name="description" content="Convert a bank statement PDF, Excel or CSV into a Tally Prime XML file. No login, free, map every entry to its ledger, cash entries become Contra. Your file stays in your browser." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -175,8 +175,8 @@
   .checkline.ok{color:var(--ok)} .checkline.warn{color:var(--warn)}
 
   .thead,.row{
-    display:grid;gap:8px;align-items:center;
-    grid-template-columns:34px 132px 1fr 118px 118px 118px 128px 40px;
+    display:grid;gap:7px;align-items:center;
+    grid-template-columns:36px 126px 1fr 104px 104px 104px 112px 176px 40px;
   }
   .thead{
     color:var(--muted);font-size:.74rem;font-weight:800;letter-spacing:.6px;
@@ -207,21 +207,51 @@
   @media (max-width:860px){
     .thead{display:none}
     .row{
-      grid-template-columns:1fr 1fr 1fr 40px;
+      grid-template-columns:40px 1fr 1fr 40px;
       grid-template-areas:
-        "date date ref del"
+        "sel date date del"
         "narr narr narr narr"
+        "ref ref ledger ledger"
         "dr cr bal bal";
       padding:10px;
     }
     .row .idx{display:none}
-    .row .c-date{grid-area:date}.row .c-narr{grid-area:narr}.row .c-ref{grid-area:ref}
-    .row .c-dr{grid-area:dr}.row .c-cr{grid-area:cr}.row .c-bal{grid-area:bal}
+    .row .c-sel{grid-area:sel}.row .c-date{grid-area:date}.row .c-narr{grid-area:narr}.row .c-ref{grid-area:ref}
+    .row .c-dr{grid-area:dr}.row .c-cr{grid-area:cr}.row .c-bal{grid-area:bal}.row .c-ledger{grid-area:ledger}
     .row .del{grid-area:del;width:100%}
     .row .lab{display:block;color:var(--muted);font-size:.68rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin:0 0 3px 2px}
   }
   @media (min-width:861px){.row .lab{display:none}}
   .rowtools{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .row .selbox{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .row .selbox input{width:20px;height:20px;accent-color:var(--accent)}
+  .row input.ledger{font-weight:800}
+  .row input.ledger.mapped{border:1.5px solid var(--accent);background:var(--accent-soft)}
+  .row.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+
+  /* ---------- ledger mapping ---------- */
+  .mapbox{
+    border:1.5px solid var(--line);border-radius:14px;background:var(--card2);
+    padding:18px;margin:0 0 18px;
+  }
+  .mapbox h3{font-family:"Sora",sans-serif;font-size:1rem;margin:0 0 4px}
+  .mapbox .sub{margin-bottom:12px}
+  .mapstatus{font-weight:800;color:var(--ok);font-size:.9rem;margin:0 0 12px}
+  .mapgrid{display:grid;grid-template-columns:1.4fr 1.4fr 1fr;gap:12px}
+  @media (max-width:860px){.mapgrid{grid-template-columns:1fr}}
+  label.field select{
+    width:100%;margin-top:7px;border:1.5px solid var(--line);border-radius:11px;
+    background:var(--input);padding:11px 12px;font-weight:700;min-height:46px;
+  }
+  label.field select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .maptools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .maptools .selcount{font-weight:800;font-size:.9rem;color:var(--muted)}
+  label.selectall{
+    display:inline-flex;gap:8px;align-items:center;font-weight:800;font-size:.9rem;
+    border:1.5px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;background:var(--card);
+  }
+  label.selectall input{width:19px;height:19px;accent-color:var(--accent)}
+  .ledgerinfo{font-weight:700;font-size:.88rem;color:var(--muted);line-height:1.55;margin:10px 0 0}
 
   .dlrow{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
   .dlrow .btn.big{flex:1 1 240px;padding:15px 20px;font-size:1.02rem;border-radius:14px}
@@ -258,10 +288,10 @@
     </div>
     <div class="hero">
       <h1>Convert your bank statement to <span class="hl">Tally XML</span> in one minute.</h1>
-      <p>Upload your statement in PDF, Excel or CSV. Every entry appears in a table, the balance is checked automatically, and you download a Tally XML file to import directly into Tally Prime. All entries go to Suspense first, so you can assign the correct ledger later.</p>
+      <p>Upload your statement in PDF, Excel or CSV. Every entry appears in a table, the balance is checked automatically, and you map each entry to its correct ledger — one by one, or search a party name and map all its entries together. Then download a Tally XML file to import directly into Tally Prime.</p>
       <div class="steps3">
         <span class="step3"><b>1</b> Upload statement</span>
-        <span class="step3"><b>2</b> Check entries</span>
+        <span class="step3"><b>2</b> Map ledgers</span>
         <span class="step3"><b>3</b> Download XML</span>
       </div>
       <p class="trustline">No account &nbsp;·&nbsp; No file upload &nbsp;·&nbsp; Works with all major Indian banks &nbsp;·&nbsp; Tally Prime ready</p>
@@ -284,7 +314,7 @@
       <input type="file" id="fileInput" class="hidden" accept=".pdf,.xlsx,.xls,.csv,.txt,application/pdf" />
     </div>
 
-    <div class="privacy"><svg class="shield" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg> <span><strong>Private by design.</strong> Your file is converted in your browser only. The statement is never uploaded, no login is required, and no data is saved.</span></div>
+    <div class="privacy"><svg class="shield" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg> <span><strong>Private by design.</strong> Your file is converted in your browser only. The statement is never uploaded and no login is required. Only ledger names you import or save are kept in this browser, so choosing stays easy next time.</span></div>
 
     <div class="altrow">
       <span class="or">No file?</span>
@@ -318,7 +348,7 @@
         <input type="text" id="bankLedger" value="HDFC BANK A/C" autocomplete="off" />
       </label>
       <label class="field">Suspense ledger name
-        <span>All entries will first go to this ledger</span>
+        <span>Only entries you do not map will go to this ledger</span>
         <input type="text" id="suspenseLedger" value="SUSPENSE" autocomplete="off" />
       </label>
       <label class="field">Company name (optional)
@@ -334,7 +364,7 @@
       <label class="check">
         <input type="checkbox" id="createLedgers" checked />
         <span>Create ledgers if they do not exist
-          <small>The bank ledger will be created under “Bank Accounts” and the Suspense ledger under the “Suspense A/c” group. Turn this off if the ledgers already exist.</small>
+          <small>A mapped ledger that is not in your imported ledger list will be created by the XML file itself, under the group you select. Cash will be created under “Cash-in-Hand”. Turn this off if every ledger already exists in Tally.</small>
         </span>
       </label>
     </div>
@@ -343,7 +373,7 @@
   <!-- STEP 2 : entries -->
   <section class="card" aria-labelledby="h-entries">
     <h2 id="h-entries"><span class="num">3</span> Check entries</h2>
-    <p class="sub">If any entry is incorrect, correct it here. Debit means money went out (Payment). Credit means money came in (Receipt).</p>
+    <p class="sub">If any entry is incorrect, correct it here. Debit means money went out (Payment). Credit means money came in (Receipt). Choose a ledger for each entry, or search a party name below and map many entries to one ledger together. Cash entries become Contra automatically.</p>
 
     <div id="summaryBox" class="hidden">
       <div class="summary">
@@ -356,9 +386,70 @@
       <p class="checkline" id="checkLine"></p>
     </div>
 
+    <div class="mapbox" id="mapBox">
+      <h3>Ledger mapping</h3>
+      <p class="sub">Import your ledger list once, then choosing is easy. Search a party name, select all matching entries, write the ledger name and save — all of them go to that one ledger. You can also choose a ledger one by one in each entry row.</p>
+      <p class="mapstatus" id="mapStatus">Upload a statement to start mapping.</p>
+
+      <div class="maptools" style="margin-top:0">
+        <button type="button" class="btn navy small" id="ledgerImportBtn">Import ledger list</button>
+        <input type="file" id="ledgerFileInput" class="hidden" accept=".xml,.xlsx,.xls,.csv,.txt" />
+        <button type="button" class="btn ghost small" id="ledgerPasteToggle">Paste ledger names</button>
+        <button type="button" class="btn ghost small hidden" id="ledgerClearBtn">Clear saved ledgers</button>
+        <span class="selcount" id="ledgerCount"></span>
+      </div>
+      <div id="ledgerPasteBox" class="hidden">
+        <textarea class="paste" id="ledgerPasteText" placeholder="Paste ledger names here — one name in each line. You can also paste from Excel: Ledger Name in the first column and Group in the second column."></textarea>
+        <div class="altrow">
+          <button type="button" class="btn navy small" id="ledgerPasteGo">Add these ledgers</button>
+        </div>
+      </div>
+      <p class="ledgerinfo">Ledger list can be a Tally XML export, or Excel / CSV / text with ledger names. Imported and saved ledger names stay in this browser only. A ledger name you write that is not in the imported list will be created by the XML file itself.</p>
+      <div id="ledgerMsg"></div>
+
+      <div class="mapgrid" style="margin-top:16px">
+        <label class="field">Search party / narration
+          <span>For example the party name in the narration</span>
+          <input type="text" id="mapSearch" placeholder="Search entries…" autocomplete="off" />
+        </label>
+        <label class="field">Ledger name
+          <span>Choose from the list, or write a new name</span>
+          <input type="text" id="bulkLedger" list="ledgerOptions" placeholder="Choose or write ledger name" autocomplete="off" />
+        </label>
+        <label class="field">If new, create under group
+          <span>Used only when the ledger does not exist</span>
+          <select id="bulkGroup">
+            <option>Suspense A/c</option>
+            <option>Sundry Debtors</option>
+            <option>Sundry Creditors</option>
+            <option>Indirect Expenses</option>
+            <option>Indirect Income</option>
+            <option>Direct Expenses</option>
+            <option>Direct Income</option>
+            <option>Bank Accounts</option>
+            <option>Cash-in-Hand</option>
+            <option>Current Assets</option>
+            <option>Current Liabilities</option>
+            <option>Loans (Liability)</option>
+            <option>Fixed Assets</option>
+            <option>Capital Account</option>
+          </select>
+        </label>
+      </div>
+      <datalist id="ledgerOptions"></datalist>
+
+      <div class="maptools">
+        <label class="selectall"><input type="checkbox" id="selectAllMatching" /> Select all matching</label>
+        <button type="button" class="btn ghost small" id="clearSelectionBtn">Clear selection</button>
+        <span class="selcount" id="selCount">0 selected</span>
+        <button type="button" class="btn primary small" id="bulkApplyBtn">Save ledger for selected entries</button>
+      </div>
+      <div id="mapMsg"></div>
+    </div>
+
     <div class="thead" aria-hidden="true">
-      <span>#</span><span>Date</span><span>Narration</span><span>Ref / Cheque No</span>
-      <span class="r">Debit ₹</span><span class="r">Credit ₹</span><span class="r">Balance ₹</span><span></span>
+      <span>Select</span><span>Date</span><span>Narration</span><span>Ref / Cheque No</span>
+      <span class="r">Debit ₹</span><span class="r">Credit ₹</span><span class="r">Balance ₹</span><span>Ledger</span><span></span>
     </div>
     <div id="rows"></div>
     <div class="empty" id="emptyState">
@@ -390,8 +481,8 @@
       <li>Go to <b>O: Import</b> at the top, then select <b>Transactions</b>.</li>
       <li>For File Format, select <b>XML (Data Interchange)</b>.</li>
       <li>For File to Import, select the downloaded <b>XML file</b>.</li>
-      <li>Press <b>Accept</b>. All entries will appear in the bank ledger against Suspense.</li>
-      <li>Open the bank ledger and match the closing balance with your statement. Then move each Suspense entry to the correct ledger.</li>
+      <li>Press <b>Accept</b>. Mapped entries will go directly to their ledger, cash entries will come as Contra, and any entry you did not map will go to Suspense.</li>
+      <li>Open the bank ledger and match the closing balance with your statement.</li>
     </ol>
     <p class="note" style="margin-top:12px">Take a backup of your Tally data before importing. If you import the same XML file twice, the entries will be added twice — please be careful.</p>
   </section>
@@ -404,8 +495,12 @@
     <p>Yes. Your file is read only in the browser on your phone or computer. Nothing is uploaded to a server, so you can use your bank statement with confidence.</p>
     <h3>No entries were found in my PDF. What should I do?</h3>
     <p>Entries cannot be read from a scanned photo PDF. Download an Excel or CSV statement from your bank website or app and upload that instead, or copy-paste rows from Excel. For a password-protected PDF, you will be asked for the password, which also stays in your browser.</p>
-    <h3>Why do entries go to Suspense?</h3>
-    <p>A bank statement does not show which account the money went to or came from. That is why every entry first goes to Suspense. In Tally, you then move each entry to the correct ledger — party, expense or income. Your bank balance is correct from day one.</p>
+    <h3>Do I have to map every entry?</h3>
+    <p>No. Map the entries you know — one by one, or search a party name, select all matching entries and save one ledger for all of them. Any entry you leave unmapped goes to Suspense, so your bank balance stays correct and you can move it later in Tally.</p>
+    <h3>How do I import my ledger list?</h3>
+    <p>Use the Import ledger list button above. You can import a Tally XML export, or an Excel, CSV or text file with ledger names — or simply paste the names. After that, choosing a ledger is easy: start typing and pick from the list. If a ledger you write is not in the imported list, the XML file creates it in Tally by itself.</p>
+    <h3>What happens to cash entries?</h3>
+    <p>Cash deposit and cash withdrawal entries are mapped to the Cash ledger and become Contra vouchers in Tally, exactly like a bank-to-cash or cash-to-bank entry should be.</p>
     <h3>The balance check is failing. Why?</h3>
     <p>It means an entry is missing, an entry appears twice, or a debit/credit was read the wrong way. Check the rows marked in red, correct the amount or balance, and the check will pass automatically.</p>
   </section>
@@ -522,6 +617,131 @@ function escXml(s){
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&apos;")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
+}
+
+/* ---------------- ledger mapping helpers ---------------- */
+
+function normLedgerName(s){
+  return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+}
+function ledgerKey(s){ return normLedgerName(s).toLowerCase(); }
+
+function isCashLedger(name){
+  var k = ledgerKey(name);
+  return k === "cash" || k === "cash a/c" || k === "cash account" ||
+         k === "cash in hand" || k === "cash-in-hand";
+}
+
+/* Cash deposit / cash withdrawal narration -> Cash ledger, Contra voucher */
+function isCashNarration(narration){
+  var t = String(narration || "").toLowerCase();
+  if (/cashback|cash back|charges?\b|\bfee\b/.test(t)) return false;
+  return /\bcash\b/.test(t) || /\batm\b[^.]*\b(wdl|withdraw)/.test(t) ||
+         /\bself withdrawal\b/.test(t) || /\bcdm\b/.test(t);
+}
+
+function voucherTypeFor(e, suspenseLedger){
+  var party = normLedgerName(e && e.ledger) || normLedgerName(suspenseLedger) || "SUSPENSE";
+  if (isCashLedger(party)) return "Contra";
+  return (+e.debit || 0) > 0 ? "Payment" : "Receipt";
+}
+
+function decodeXmlText(s){
+  return String(s == null ? "" : s)
+    .replace(/&#x([0-9a-fA-F]+);/g, function(m, h){ return String.fromCharCode(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function(m, d){ return String.fromCharCode(+d); })
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+var LEDGER_HEADER_WORDS = /^(ledger name|ledger|name|particulars|account name|party name|group|parent|under|opening balance|balance|total|grand total)$/i;
+
+function dedupeLedgers(list){
+  var seen = {}, out = [];
+  (list || []).forEach(function(l){
+    var name = normLedgerName(l && l.name);
+    if (!name || LEDGER_HEADER_WORDS.test(name) || /^[\d.,\-+()₹\s]+$/.test(name)) return;
+    var k = ledgerKey(name);
+    if (seen[k]) return;
+    seen[k] = true;
+    out.push({ name: name, parent: normLedgerName(l.parent) });
+  });
+  return out;
+}
+
+/* Tally XML master export -> [{name, parent}] */
+function parseLedgerXml(text){
+  var out = [], m;
+  var re = /<LEDGER\b[^>]*\bNAME="([^"]*)"[^>]*>([\s\S]*?)<\/LEDGER>/gi;
+  while ((m = re.exec(String(text || ""))) !== null){
+    var parentM = m[2].match(/<PARENT>([\s\S]*?)<\/PARENT>/i);
+    out.push({
+      name: decodeXmlText(m[1]),
+      parent: parentM ? decodeXmlText(parentM[1].replace(/<[^>]+>/g, " ")) : ""
+    });
+  }
+  if (!out.length){
+    var re2 = /<LEDGER\b[^>]*>([\s\S]*?)<\/LEDGER>/gi;
+    while ((m = re2.exec(String(text || ""))) !== null){
+      var nameM = m[1].match(/<NAME>([\s\S]*?)<\/NAME>/i);
+      var parentM2 = m[1].match(/<PARENT>([\s\S]*?)<\/PARENT>/i);
+      if (nameM) out.push({
+        name: decodeXmlText(nameM[1].replace(/<[^>]+>/g, " ")),
+        parent: parentM2 ? decodeXmlText(parentM2[1].replace(/<[^>]+>/g, " ")) : ""
+      });
+    }
+  }
+  return dedupeLedgers(out);
+}
+
+function splitLedgerLine(line){
+  var s = String(line || "");
+  if (s.indexOf("\t") >= 0) return s.split("\t").map(function(c){ return c.trim(); });
+  var cells = [], cur = "", inQ = false;
+  for (var i = 0; i < s.length; i++){
+    var ch = s[i];
+    if (inQ){
+      if (ch === '"'){
+        if (s[i + 1] === '"'){ cur += '"'; i++; } else inQ = false;
+      } else cur += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === "," || ch === ";"){ cells.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+/* Rows (Excel / CSV / paste) -> [{name, parent}] */
+function parseLedgerRows(rows){
+  if (!rows || !rows.length) return [];
+  var nameCol = 0, groupCol = 1, start = 0;
+  for (var r = 0; r < Math.min(rows.length, 10); r++){
+    var row = rows[r] || [], foundName = -1, foundGroup = -1;
+    for (var c = 0; c < row.length; c++){
+      var h = String(row[c] == null ? "" : row[c]).toLowerCase().replace(/[^a-z]/g, "");
+      if (foundName < 0 && /^(ledgername|ledger|name|particulars|accountname|partyname)$/.test(h)) foundName = c;
+      else if (foundGroup < 0 && /^(group|parent|under|ledgergroup|groupname)$/.test(h)) foundGroup = c;
+    }
+    if (foundName >= 0){ nameCol = foundName; groupCol = foundGroup; start = r + 1; break; }
+  }
+  var out = [];
+  for (var i = start; i < rows.length; i++){
+    var cells = rows[i] || [];
+    var name = normLedgerName(cells[nameCol]);
+    if (!name) continue;
+    var parent = groupCol >= 0 ? normLedgerName(cells[groupCol]) : "";
+    if (parent && (/^[\d.,\-+()₹\s]+$/.test(parent) || LEDGER_HEADER_WORDS.test(parent))) parent = "";
+    out.push({ name: name, parent: parent });
+  }
+  return dedupeLedgers(out);
+}
+
+function parseLedgerText(text){
+  var t = String(text || "");
+  if (/<LEDGER[\s>]/i.test(t)) return parseLedgerXml(t);
+  var rows = t.split(/\r?\n/).filter(function(l){ return l.trim(); }).map(splitLedgerLine);
+  return parseLedgerRows(rows);
 }
 
 /* ---------------- statement line parser (PDF / text) ---------------- */
@@ -665,7 +885,9 @@ function parseStatementLines(lines){
       ref: ref,
       debit: round2(debit),
       credit: round2(credit),
-      balance: balVal == null ? null : round2(balVal)
+      balance: balVal == null ? null : round2(balVal),
+      ledger: "",
+      ledgerGroup: ""
     });
   }
   return { entries: entries, opening: opening };
@@ -678,7 +900,7 @@ function normHead(s){
 }
 
 function mapColumns(row){
-  var map = { date:-1, narration:-1, ref:-1, debit:-1, credit:-1, balance:-1, amount:-1, type:-1 };
+  var map = { date:-1, narration:-1, ref:-1, debit:-1, credit:-1, balance:-1, amount:-1, type:-1, ledger:-1, group:-1 };
   for (var c = 0; c < row.length; c++){
     var h = normHead(row[c]);
     if (!h) continue;
@@ -688,6 +910,8 @@ function mapColumns(row){
     else if (map.debit < 0 && /(debit|withdrawal|withdrawals|paidout|moneyout|^dr$)/.test(h)) map.debit = c;
     else if (map.credit < 0 && /(credit|deposit|deposits|paidin|moneyin|^cr$)/.test(h)) map.credit = c;
     else if (map.balance < 0 && /(balance|closingbalance|runningbalance)/.test(h)) map.balance = c;
+    else if (map.ledger < 0 && /^(ledger|ledgername|party|partyname|account|accountname)$/.test(h)) map.ledger = c;
+    else if (map.group < 0 && /^(group|ledgergroup|parent)$/.test(h)) map.group = c;
     else if (map.amount < 0 && /(^amount$|transactionamount|txnamount)/.test(h)) map.amount = c;
     else if (map.type < 0 && /(^type$|drcr|creditdebit|debitcredit)/.test(h)) map.type = c;
   }
@@ -764,7 +988,9 @@ function parseSheetRows(rows){
       ref: map.ref >= 0 ? String(row[map.ref] == null ? "" : row[map.ref]).trim() : "",
       debit: round2(debit),
       credit: round2(credit),
-      balance: balVal == null ? null : round2(balVal)
+      balance: balVal == null ? null : round2(balVal),
+      ledger: map.ledger >= 0 ? normLedgerName(row[map.ledger]) : "",
+      ledgerGroup: map.group >= 0 ? normLedgerName(row[map.group]) : ""
     });
   }
   if (!entries.length) return null;
@@ -792,14 +1018,23 @@ function checkBalances(entries, opening){
 
 /* ---------------- Tally XML ---------------- */
 /*
-  Debit entry (money out)  -> Payment voucher: Suspense Dr, Bank Cr
-  Credit entry (money in)  -> Receipt voucher: Bank Dr, Suspense Cr
+  Mapped entry   -> its own ledger. Unmapped entry -> Suspense.
+  Debit entry (money out)  -> Payment voucher: Ledger Dr, Bank Cr
+  Credit entry (money in)  -> Receipt voucher: Bank Dr, Ledger Cr
+  Cash entry               -> Contra voucher (bank <-> cash)
+  A mapped ledger that is not in opts.existingLedgers (the imported
+  ledger list) is created by this XML file itself, under its group.
   In Tally XML, a debit amount is negative and a credit amount is positive.
 */
 function buildTallyXml(entries, opts){
-  var bank = (opts.bankLedger || "").trim();
-  var susp = (opts.suspenseLedger || "SUSPENSE").trim();
+  var bank = normLedgerName(opts.bankLedger);
+  var susp = normLedgerName(opts.suspenseLedger) || "SUSPENSE";
   var company = (opts.company || "").trim();
+  var existing = {};
+  (opts.existingLedgers || []).forEach(function(n){ existing[ledgerKey(n)] = true; });
+
+  function partyOf(e){ return normLedgerName(e.ledger) || susp; }
+
   var out = [];
   out.push('<?xml version="1.0" encoding="UTF-8"?>');
   out.push("<ENVELOPE>");
@@ -819,25 +1054,39 @@ function buildTallyXml(entries, opts){
   out.push("   <REQUESTDATA>");
 
   if (opts.createLedgers){
-    out.push('    <TALLYMESSAGE xmlns:UDF="TallyUDF">');
-    out.push('     <LEDGER NAME="' + escXml(bank) + '" ACTION="Create">');
-    out.push("      <NAME>" + escXml(bank) + "</NAME>");
-    out.push("      <PARENT>Bank Accounts</PARENT>");
-    out.push("     </LEDGER>");
-    out.push("    </TALLYMESSAGE>");
-    out.push('    <TALLYMESSAGE xmlns:UDF="TallyUDF">');
-    out.push('     <LEDGER NAME="' + escXml(susp) + '" ACTION="Create">');
-    out.push("      <NAME>" + escXml(susp) + "</NAME>");
-    out.push("      <PARENT>Suspense A/c</PARENT>");
-    out.push("     </LEDGER>");
-    out.push("    </TALLYMESSAGE>");
+    var toCreate = [], seenCreate = {};
+    function queueCreate(name, parent){
+      var k = ledgerKey(name);
+      if (!name || seenCreate[k] || existing[k]) return;
+      seenCreate[k] = true;
+      toCreate.push({ name: name, parent: parent || "Suspense A/c" });
+    }
+    queueCreate(bank, "Bank Accounts");
+    var suspenseUsed = entries.some(function(e){ return ledgerKey(partyOf(e)) === ledgerKey(susp); });
+    if (suspenseUsed) queueCreate(susp, "Suspense A/c");
+    entries.forEach(function(e){
+      var party = partyOf(e);
+      if (ledgerKey(party) === ledgerKey(bank) || ledgerKey(party) === ledgerKey(susp)) return;
+      var parent = normLedgerName(e.ledgerGroup) ||
+        (isCashLedger(party) ? "Cash-in-Hand" : "Suspense A/c");
+      queueCreate(party, parent);
+    });
+    toCreate.forEach(function(l){
+      out.push('    <TALLYMESSAGE xmlns:UDF="TallyUDF">');
+      out.push('     <LEDGER NAME="' + escXml(l.name) + '" ACTION="Create">');
+      out.push("      <NAME>" + escXml(l.name) + "</NAME>");
+      out.push("      <PARENT>" + escXml(l.parent) + "</PARENT>");
+      out.push("     </LEDGER>");
+      out.push("    </TALLYMESSAGE>");
+    });
   }
 
   entries.forEach(function(e){
     var debit = +e.debit || 0, credit = +e.credit || 0;
     var isPayment = debit > 0;
     var amt = isPayment ? debit : credit;
-    var vchType = isPayment ? "Payment" : "Receipt";
+    var party = partyOf(e);
+    var vchType = voucherTypeFor(e, susp);
     var narr = cleanNarration(e.narration) || "Bank entry";
     if (e.ref) narr += " (Ref: " + String(e.ref).trim() + ")";
     var ymd = String(e.date).replace(/-/g, "");
@@ -846,10 +1095,10 @@ function buildTallyXml(entries, opts){
     out.push("      <DATE>" + ymd + "</DATE>");
     out.push("      <NARRATION>" + escXml(narr) + "</NARRATION>");
     out.push("      <VOUCHERTYPENAME>" + vchType + "</VOUCHERTYPENAME>");
-    out.push("      <PARTYLEDGERNAME>" + escXml(susp) + "</PARTYLEDGERNAME>");
+    out.push("      <PARTYLEDGERNAME>" + escXml(party) + "</PARTYLEDGERNAME>");
     /* First entry: the debited ledger (negative amount) */
-    var drLedger = isPayment ? susp : bank;
-    var crLedger = isPayment ? bank : susp;
+    var drLedger = isPayment ? party : bank;
+    var crLedger = isPayment ? bank : party;
     out.push("      <ALLLEDGERENTRIES.LIST>");
     out.push("       <LEDGERNAME>" + escXml(drLedger) + "</LEDGERNAME>");
     out.push("       <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>");
@@ -868,24 +1117,29 @@ function buildTallyXml(entries, opts){
   out.push("  </IMPORTDATA>");
   out.push(" </BODY>");
   out.push("</ENVELOPE>");
-  return out.join("\n") + "\n";
+  return out.join(String.fromCharCode(10)) + String.fromCharCode(10);
 }
 
-function entriesToCsv(entries){
+function entriesToCsv(entries, suspenseLedger){
   function q(s){
     s = String(s == null ? "" : s);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    var needsQuotes = /[",]/.test(s) || s.indexOf(String.fromCharCode(10)) >= 0;
+    return needsQuotes ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
-  var lines = ["Date,Narration,Ref No,Debit,Credit,Balance"];
+  var susp = normLedgerName(suspenseLedger) || "SUSPENSE";
+  var lines = ["Date,Narration,Ref No,Debit,Credit,Balance,Ledger,Group,Voucher Type"];
   entries.forEach(function(e){
     lines.push([
       e.date, q(e.narration), q(e.ref || ""),
       (+e.debit || 0) ? (+e.debit).toFixed(2) : "",
       (+e.credit || 0) ? (+e.credit).toFixed(2) : "",
-      (e.balance == null || e.balance === "") ? "" : (+e.balance).toFixed(2)
+      (e.balance == null || e.balance === "") ? "" : (+e.balance).toFixed(2),
+      q(normLedgerName(e.ledger) || susp),
+      q(normLedgerName(e.ledgerGroup)),
+      voucherTypeFor(e, susp)
     ].join(","));
   });
-  return lines.join("\r\n") + "\r\n";
+  return lines.join(String.fromCharCode(13,10)) + String.fromCharCode(13,10);
 }
 </script>
 
@@ -896,6 +1150,138 @@ function entriesToCsv(entries){
   var $ = function(id){ return document.getElementById(id); };
   var entries = [];
   var pendingPdf = null; /* ArrayBuffer kept for the password retry */
+
+  /* ---------- ledger mapping state (saved in this browser only) ---------- */
+  var importedLedgers = {}; /* key -> {name, parent} : ledgers that exist in Tally */
+  var savedLedgers = {};    /* key -> {name, parent} : names the user wrote/saved */
+  var savedRules = [];      /* [{keyword, ledger, group}] from search + save */
+  var LEDGER_STORE_KEY = "shubham-statement-to-tally-ledgers-v1";
+
+  function loadLedgerStore(){
+    try {
+      var raw = localStorage.getItem(LEDGER_STORE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      (data.imported || []).forEach(function(l){
+        if (l && l.name) importedLedgers[ledgerKey(l.name)] = { name: normLedgerName(l.name), parent: normLedgerName(l.parent) };
+      });
+      (data.saved || []).forEach(function(l){
+        if (l && l.name) savedLedgers[ledgerKey(l.name)] = { name: normLedgerName(l.name), parent: normLedgerName(l.parent) };
+      });
+      savedRules = (data.rules || []).filter(function(r){ return r && r.keyword && r.ledger; });
+    } catch (err) { /* storage unavailable — mapping still works for this visit */ }
+  }
+  function saveLedgerStore(){
+    try {
+      localStorage.setItem(LEDGER_STORE_KEY, JSON.stringify({
+        imported: Object.keys(importedLedgers).map(function(k){ return importedLedgers[k]; }),
+        saved: Object.keys(savedLedgers).map(function(k){ return savedLedgers[k]; }),
+        rules: savedRules
+      }));
+    } catch (err) { /* ignore */ }
+  }
+  function knownLedger(name){
+    var k = ledgerKey(name);
+    return importedLedgers[k] || savedLedgers[k] || null;
+  }
+  function rebuildLedgerOptions(){
+    var merged = {};
+    Object.keys(savedLedgers).forEach(function(k){ merged[k] = savedLedgers[k]; });
+    Object.keys(importedLedgers).forEach(function(k){ merged[k] = importedLedgers[k]; });
+    if (!merged[ledgerKey("Cash")]) merged[ledgerKey("Cash")] = { name: "Cash", parent: "Cash-in-Hand" };
+    var bankKey = ledgerKey($("bankLedger").value);
+    var names = Object.keys(merged)
+      .filter(function(k){ return k !== bankKey; })
+      .map(function(k){ return merged[k].name; })
+      .sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    var dl = $("ledgerOptions");
+    dl.innerHTML = "";
+    names.forEach(function(n){
+      var opt = document.createElement("option");
+      opt.value = n;
+      dl.appendChild(opt);
+    });
+    var impCount = Object.keys(importedLedgers).length;
+    var savCount = Object.keys(savedLedgers).length;
+    $("ledgerCount").textContent =
+      (impCount ? impCount + " imported" : "") +
+      (impCount && savCount ? " · " : "") +
+      (savCount ? savCount + " saved" : "");
+    $("ledgerClearBtn").classList.toggle("hidden", !(impCount || savCount || savedRules.length));
+  }
+  function rememberLedger(name, parent){
+    name = normLedgerName(name);
+    if (!name || importedLedgers[ledgerKey(name)]) return;
+    savedLedgers[ledgerKey(name)] = { name: name, parent: normLedgerName(parent) };
+    saveLedgerStore();
+    rebuildLedgerOptions();
+  }
+  function searchQuery(){ return $("mapSearch").value.trim().toLowerCase(); }
+  function entryMatches(e, q){
+    if (!q) return true;
+    var hay = (e.narration + " " + (e.ref || "") + " " + (e.ledger || "") + " " + e.date).toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+  function visibleIndexes(){
+    var q = searchQuery(), out = [];
+    entries.forEach(function(e, i){ if (entryMatches(e, q)) out.push(i); });
+    return out;
+  }
+  function updateMapStatus(){
+    var mapped = 0, contra = 0, selected = 0;
+    var susp = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
+    entries.forEach(function(e){
+      if (normLedgerName(e.ledger)) mapped++;
+      if (voucherTypeFor(e, susp) === "Contra") contra++;
+      if (e.selected) selected++;
+    });
+    if (!entries.length){
+      $("mapStatus").textContent = "Upload a statement to start mapping.";
+    } else {
+      $("mapStatus").textContent =
+        mapped + " of " + entries.length + " entries mapped" +
+        (entries.length - mapped ? " · " + (entries.length - mapped) + " will go to " + susp : " · all entries mapped") +
+        (contra ? " · " + contra + " cash " + (contra === 1 ? "entry" : "entries") + " as Contra" : "");
+    }
+    $("selCount").textContent = selected + " selected";
+    $("bulkApplyBtn").disabled = selected === 0;
+    var vis = visibleIndexes();
+    var visSelected = vis.filter(function(i){ return entries[i].selected; }).length;
+    var allBox = $("selectAllMatching");
+    allBox.checked = vis.length > 0 && visSelected === vis.length;
+    allBox.indeterminate = visSelected > 0 && visSelected < vis.length;
+  }
+  function applySavedMapping(e){
+    if (normLedgerName(e.ledger)){
+      if (!normLedgerName(e.ledgerGroup)){
+        var known = knownLedger(e.ledger);
+        e.ledgerGroup = known && known.parent ? known.parent :
+          (isCashLedger(e.ledger) ? "Cash-in-Hand" : "");
+      }
+      return;
+    }
+    var narr = String(e.narration || "").toLowerCase();
+    for (var i = 0; i < savedRules.length; i++){
+      if (narr.indexOf(String(savedRules[i].keyword).toLowerCase()) >= 0){
+        e.ledger = savedRules[i].ledger;
+        e.ledgerGroup = savedRules[i].group || "";
+        return;
+      }
+    }
+    if (isCashNarration(e.narration)){
+      e.ledger = "Cash";
+      e.ledgerGroup = "Cash-in-Hand";
+    }
+  }
+  function prepareEntries(list){
+    list.forEach(function(e){
+      e.selected = false;
+      e.ledger = normLedgerName(e.ledger);
+      e.ledgerGroup = normLedgerName(e.ledgerGroup);
+      applySavedMapping(e);
+    });
+    return list;
+  }
 
   function showMsg(el, kind, html){
     el.innerHTML = html ? '<div class="msg ' + kind + '">' + html + "</div>" : "";
@@ -919,13 +1305,28 @@ function entriesToCsv(entries){
 
     var check = checkBalances(entries, openingValue());
 
+    var q = searchQuery();
     entries.forEach(function(e, i){
+      if (!entryMatches(e, q)) return;
       var row = document.createElement("div");
-      row.className = "row" + (check.bad[i] !== undefined ? " bad" : "");
+      row.className = "row" + (check.bad[i] !== undefined ? " bad" : "") + (e.selected ? " selected" : "");
 
+      var selBox = document.createElement("div");
+      selBox.className = "c-sel selbox";
+      var selInp = document.createElement("input");
+      selInp.type = "checkbox";
+      selInp.checked = !!e.selected;
+      selInp.setAttribute("aria-label", "Select entry " + (i + 1) + " for ledger mapping");
+      selInp.addEventListener("change", function(){
+        e.selected = selInp.checked;
+        row.classList.toggle("selected", e.selected);
+        updateMapStatus();
+      });
       var idx = document.createElement("span");
       idx.className = "idx"; idx.textContent = i + 1;
-      row.appendChild(idx);
+      selBox.appendChild(selInp);
+      selBox.appendChild(idx);
+      row.appendChild(selBox);
 
       function cell(cls, label, input){
         var wrap = document.createElement("div");
@@ -990,6 +1391,30 @@ function entriesToCsv(entries){
       });
       row.appendChild(cell("c-bal", "Balance ₹", balInp));
 
+      var ledInp = textInput(e.ledger || "", "ledger" + (normLedgerName(e.ledger) ? " mapped" : ""), "Ledger");
+      ledInp.setAttribute("list", "ledgerOptions");
+      ledInp.placeholder = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
+      ledInp.addEventListener("input", function(){
+        e.ledger = normLedgerName(ledInp.value);
+        ledInp.classList.toggle("mapped", !!e.ledger);
+        updateMapStatus();
+      });
+      ledInp.addEventListener("change", function(){
+        e.ledger = normLedgerName(ledInp.value);
+        ledInp.value = e.ledger;
+        if (e.ledger){
+          var known = knownLedger(e.ledger);
+          e.ledgerGroup = isCashLedger(e.ledger) ? "Cash-in-Hand" :
+            (known && known.parent ? known.parent : $("bulkGroup").value);
+          rememberLedger(e.ledger, e.ledgerGroup);
+        } else {
+          e.ledgerGroup = "";
+        }
+        ledInp.classList.toggle("mapped", !!e.ledger);
+        updateMapStatus();
+      });
+      row.appendChild(cell("c-ledger", "Ledger", ledInp));
+
       var del = document.createElement("button");
       del.type = "button"; del.className = "del"; del.textContent = "✕";
       del.setAttribute("aria-label", "Delete entry " + (i + 1));
@@ -1023,10 +1448,11 @@ function entriesToCsv(entries){
       line.className = "checkline warn";
       line.textContent = badCount + (badCount === 1 ? " entry does" : " entries do") + " not match the balance (rows marked in red). Correct the amount or balance, or add the missing entry.";
     }
+    updateMapStatus();
   }
 
   function setEntries(result, sourceName){
-    entries = result.entries;
+    entries = prepareEntries(result.entries);
     if (result.opening != null && !$("openingBal").value)
       $("openingBal").value = (+result.opening).toFixed(2);
     render();
@@ -1035,7 +1461,7 @@ function entriesToCsv(entries){
     showMsg($("fileMsg"), badCount ? "warn" : "ok",
       "✓ <b>" + entries.length + (entries.length === 1 ? " entry" : " entries") + " found</b>" +
       (sourceName ? " — " + sourceName : "") +
-      ". Check the entries below, then download the XML." +
+      ". Check the entries below, map the ledgers, then download the XML." +
       (badCount ? " <b>" + badCount + (badCount === 1 ? " entry does" : " entries do") + " not match the balance</b> — see the rows marked in red." : ""));
     document.getElementById("h-entries").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -1200,7 +1626,8 @@ function entriesToCsv(entries){
     var today = new Date();
     entries.push({
       date: today.getFullYear() + "-" + pad2(today.getMonth() + 1) + "-" + pad2(today.getDate()),
-      narration: "", ref: "", debit: 0, credit: 0, balance: null
+      narration: "", ref: "", debit: 0, credit: 0, balance: null,
+      ledger: "", ledgerGroup: "", selected: false
     });
     render();
   }
@@ -1211,8 +1638,10 @@ function entriesToCsv(entries){
   });
   $("clearBtn").addEventListener("click", function(){
     entries = [];
+    $("mapSearch").value = "";
     showMsg($("fileMsg"), "", "");
     showMsg($("dlMsg"), "", "");
+    showMsg($("mapMsg"), "", "");
     render();
   });
   $("openingBal").addEventListener("change", render);
@@ -1234,13 +1663,14 @@ function entriesToCsv(entries){
       return;
     }
     var data = [
-      ["Date", "Narration", "Ref No", "Debit", "Credit", "Balance"],
-      ["01/04/2026", "Opening Balance", "", "", "", 50000],
-      ["02/04/2026", "UPI payment example", "123456789012", 1500, "", 48500],
-      ["03/04/2026", "NEFT received example", "N123456789", "", 20000, 68500]
+      ["Date", "Narration", "Ref No", "Debit", "Credit", "Balance", "Ledger", "Group"],
+      ["01/04/2026", "Opening Balance", "", "", "", 50000, "", ""],
+      ["02/04/2026", "UPI payment example", "123456789012", 1500, "", 48500, "Office Expenses", "Indirect Expenses"],
+      ["03/04/2026", "NEFT received example", "N123456789", "", 20000, 68500, "ABC Traders", "Sundry Debtors"],
+      ["04/04/2026", "Cash deposit example", "", "", 5000, 73500, "Cash", "Cash-in-Hand"]
     ];
     var ws = XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"] = [{wch:13},{wch:38},{wch:18},{wch:13},{wch:13},{wch:15}];
+    ws["!cols"] = [{wch:13},{wch:38},{wch:18},{wch:13},{wch:13},{wch:15},{wch:24},{wch:20}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Statement");
     XLSX.writeFile(wb, "sample-statement-format.xlsx");
@@ -1261,6 +1691,8 @@ function entriesToCsv(entries){
       if (!e.date || !parseDateStr(e.date)) return "Correct the date in entry " + (i + 1) + ".";
       if (!(+e.debit > 0) && !(+e.credit > 0))
         return "Enter a Debit or Credit amount in entry " + (i + 1) + ".";
+      if (normLedgerName(e.ledger) && ledgerKey(e.ledger) === ledgerKey(bank))
+        return "Entry " + (i + 1) + " is mapped to the bank ledger itself. Choose a different ledger for it.";
     }
     return null;
   }
@@ -1280,11 +1712,19 @@ function entriesToCsv(entries){
       bankLedger: $("bankLedger").value,
       suspenseLedger: $("suspenseLedger").value,
       company: $("companyName").value,
-      createLedgers: $("createLedgers").checked
+      createLedgers: $("createLedgers").checked,
+      existingLedgers: Object.keys(importedLedgers).map(function(k){ return importedLedgers[k].name; })
     });
     download(fileBase() + ".xml", xml, "application/xml;charset=utf-8");
+    var mappedCount = entries.filter(function(e){ return normLedgerName(e.ledger); }).length;
+    var contraCount = entries.filter(function(e){
+      return voucherTypeFor(e, $("suspenseLedger").value) === "Contra";
+    }).length;
     showMsg($("dlMsg"), "ok",
-      "✓ <b>Tally XML downloaded</b> — " + entries.length + (entries.length === 1 ? " entry" : " entries") + ". " +
+      "✓ <b>Tally XML downloaded</b> — " + entries.length + (entries.length === 1 ? " entry" : " entries") +
+      ", " + mappedCount + " mapped to a ledger" +
+      (entries.length - mappedCount ? ", " + (entries.length - mappedCount) + " in " + (normLedgerName($("suspenseLedger").value) || "SUSPENSE") : "") +
+      (contraCount ? ", " + contraCount + " cash as Contra" : "") + ". " +
       "In Tally, go to <b>Import → Transactions → XML</b> and select this file.");
   });
 
@@ -1295,17 +1735,21 @@ function entriesToCsv(entries){
       showMsg($("dlMsg"), "err", "The Excel library could not load. Download the CSV instead, or refresh the page.");
       return;
     }
-    var data = [["Date", "Narration", "Ref No", "Debit", "Credit", "Balance"]];
+    var suspName = normLedgerName($("suspenseLedger").value) || "SUSPENSE";
+    var data = [["Date", "Narration", "Ref No", "Debit", "Credit", "Balance", "Ledger", "Group", "Voucher Type"]];
     entries.forEach(function(e){
       data.push([
         e.date, e.narration, e.ref || "",
         +e.debit > 0 ? +e.debit : "",
         +e.credit > 0 ? +e.credit : "",
-        (e.balance == null || e.balance === "") ? "" : +e.balance
+        (e.balance == null || e.balance === "") ? "" : +e.balance,
+        normLedgerName(e.ledger) || suspName,
+        normLedgerName(e.ledgerGroup),
+        voucherTypeFor(e, suspName)
       ]);
     });
     var ws = XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"] = [{wch:13},{wch:46},{wch:20},{wch:14},{wch:14},{wch:16}];
+    ws["!cols"] = [{wch:13},{wch:46},{wch:20},{wch:14},{wch:14},{wch:16},{wch:26},{wch:20},{wch:14}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Statement");
     XLSX.writeFile(wb, fileBase() + ".xlsx");
@@ -1315,10 +1759,162 @@ function entriesToCsv(entries){
   $("csvBtn").addEventListener("click", function(){
     var err = validate();
     if (err){ showMsg($("dlMsg"), "err", "✕ " + err); return; }
-    download(fileBase() + ".csv", entriesToCsv(entries), "text/csv;charset=utf-8");
+    download(fileBase() + ".csv", entriesToCsv(entries, $("suspenseLedger").value), "text/csv;charset=utf-8");
     showMsg($("dlMsg"), "ok", "✓ CSV file downloaded.");
   });
 
+  /* ---------- ledger mapping actions ---------- */
+  function addImportedLedgers(list, sourceName){
+    if (!list.length){
+      showMsg($("ledgerMsg"), "err",
+        "✕ No ledger names were found in " + sourceName + ". Import a Tally XML export, or an Excel / CSV / text file with ledger names in the first column.");
+      return;
+    }
+    var added = 0;
+    list.forEach(function(l){
+      if (!importedLedgers[ledgerKey(l.name)]) added++;
+      importedLedgers[ledgerKey(l.name)] = { name: l.name, parent: l.parent || "" };
+    });
+    /* Entries already mapped to an imported name adopt its exact spelling/group */
+    entries.forEach(function(e){
+      var known = importedLedgers[ledgerKey(e.ledger)];
+      if (known){
+        e.ledger = known.name;
+        if (known.parent) e.ledgerGroup = known.parent;
+      }
+    });
+    saveLedgerStore();
+    rebuildLedgerOptions();
+    render();
+    showMsg($("ledgerMsg"), "ok",
+      "✓ <b>" + list.length + " ledgers imported</b>" + (added !== list.length ? " (" + added + " new)" : "") +
+      " — total " + Object.keys(importedLedgers).length + " in the list. Now choose a ledger for any entry, or search a party name and map many entries together.");
+  }
+
+  function readLedgerFile(file){
+    if (!file) return;
+    var lower = file.name.toLowerCase();
+    var safeName = file.name.replace(/[<>&"]/g, "");
+    file.arrayBuffer().then(function(buf){
+      if (/\.(xlsx|xls)$/.test(lower)){
+        if (typeof XLSX === "undefined"){
+          showMsg($("ledgerMsg"), "err", "The Excel reader could not load. Check your internet connection and refresh the page.");
+          return;
+        }
+        var wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
+        var all = [];
+        wb.SheetNames.forEach(function(sheetName){
+          var rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: "" });
+          all = all.concat(parseLedgerRows(rows));
+        });
+        addImportedLedgers(dedupeLedgers(all), safeName);
+      } else if (/\.(xml|csv|txt)$/.test(lower)){
+        addImportedLedgers(parseLedgerText(new TextDecoder().decode(buf)), safeName);
+      } else {
+        showMsg($("ledgerMsg"), "err", "✕ This file type is not supported for the ledger list. Import a Tally XML, Excel, CSV or text file.");
+      }
+    }).catch(function(){
+      showMsg($("ledgerMsg"), "err", "✕ The ledger file could not be read. Please try again.");
+    });
+  }
+
+  $("ledgerImportBtn").addEventListener("click", function(){ $("ledgerFileInput").click(); });
+  $("ledgerFileInput").addEventListener("change", function(){
+    readLedgerFile(this.files && this.files[0]);
+    this.value = "";
+  });
+  $("ledgerPasteToggle").addEventListener("click", function(){
+    $("ledgerPasteBox").classList.toggle("hidden");
+    if (!$("ledgerPasteBox").classList.contains("hidden")) $("ledgerPasteText").focus();
+  });
+  $("ledgerPasteGo").addEventListener("click", function(){
+    var text = $("ledgerPasteText").value.trim();
+    if (!text){ showMsg($("ledgerMsg"), "err", "First paste ledger names — one name in each line."); return; }
+    addImportedLedgers(parseLedgerText(text), "the pasted names");
+  });
+  $("ledgerClearBtn").addEventListener("click", function(){
+    if (!confirm("Clear all imported and saved ledger names from this browser?")) return;
+    importedLedgers = {};
+    savedLedgers = {};
+    savedRules = [];
+    saveLedgerStore();
+    rebuildLedgerOptions();
+    render();
+    showMsg($("ledgerMsg"), "info", "Saved ledger names cleared from this browser.");
+  });
+
+  $("mapSearch").addEventListener("input", render);
+  $("selectAllMatching").addEventListener("change", function(){
+    var checked = this.checked;
+    visibleIndexes().forEach(function(i){ entries[i].selected = checked; });
+    render();
+  });
+  $("clearSelectionBtn").addEventListener("click", function(){
+    entries.forEach(function(e){ e.selected = false; });
+    render();
+  });
+  $("bulkLedger").addEventListener("change", function(){
+    var name = normLedgerName(this.value);
+    this.value = name;
+    var known = knownLedger(name);
+    var group = isCashLedger(name) ? "Cash-in-Hand" : (known && known.parent ? known.parent : "");
+    if (group){
+      var sel = $("bulkGroup");
+      for (var i = 0; i < sel.options.length; i++){
+        if (sel.options[i].value === group){ sel.value = group; break; }
+      }
+    }
+  });
+  $("bulkApplyBtn").addEventListener("click", function(){
+    var selected = entries.filter(function(e){ return e.selected; });
+    var ledger = normLedgerName($("bulkLedger").value);
+    if (!selected.length){
+      showMsg($("mapMsg"), "err", "✕ First select entries — search a party name, then tick Select all matching.");
+      return;
+    }
+    if (!ledger){
+      showMsg($("mapMsg"), "err", "✕ Choose or write the ledger name first.");
+      $("bulkLedger").focus();
+      return;
+    }
+    if (ledgerKey(ledger) === ledgerKey($("bankLedger").value)){
+      showMsg($("mapMsg"), "err", "✕ This is the bank ledger itself. Choose a different ledger for these entries.");
+      return;
+    }
+    var imported = importedLedgers[ledgerKey(ledger)];
+    if (imported) ledger = imported.name;
+    var group = isCashLedger(ledger) ? "Cash-in-Hand" :
+      (imported && imported.parent ? imported.parent : $("bulkGroup").value);
+    selected.forEach(function(e){
+      e.ledger = ledger;
+      e.ledgerGroup = group;
+      e.selected = false;
+    });
+    rememberLedger(ledger, group);
+    var keyword = $("mapSearch").value.trim();
+    if (keyword.length >= 3){
+      savedRules = savedRules.filter(function(r){
+        return String(r.keyword).toLowerCase() !== keyword.toLowerCase();
+      });
+      savedRules.push({ keyword: keyword, ledger: ledger, group: group });
+      saveLedgerStore();
+      rebuildLedgerOptions();
+    }
+    render();
+    showMsg($("mapMsg"), "ok",
+      "✓ <b>Saved</b> — " + selected.length + (selected.length === 1 ? " entry" : " entries") +
+      " will go to <b>" + ledger.replace(/[<>&"]/g, "") + "</b>" +
+      (isCashLedger(ledger) ? " as Contra" : "") + ". " +
+      (imported ? "This ledger is in your imported list, so it already exists in Tally."
+        : $("createLedgers").checked
+          ? "If this ledger does not exist in Tally, the XML file will create it under “" + group + "” by itself."
+          : "Ledger creation is off — make sure this ledger already exists in Tally."));
+  });
+  $("bankLedger").addEventListener("change", function(){ rebuildLedgerOptions(); render(); });
+  $("suspenseLedger").addEventListener("change", render);
+
+  loadLedgerStore();
+  rebuildLedgerOptions();
   render();
 })();
 </script>
