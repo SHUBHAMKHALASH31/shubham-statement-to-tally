@@ -1116,7 +1116,7 @@ function buildTallyXml(entries, opts){
 
   out.push("   </REQUESTDATA>");
   out.push("  </IMPORTDATA>");
-  out.push(" </BODY>");
+  out.push(" ");
   out.push("</ENVELOPE>");
   return out.join(String.fromCharCode(10)) + String.fromCharCode(10);
 }
@@ -1986,5 +1986,338 @@ function entriesToCsv(entries, suspenseLedger){
   render();
 })();
 </script>
-</body>
-</html>
+
+
+<!-- Hinglish + Part 1/2/3 steps + balance-chain guard. Asli convert logic same hai, sirf language aur steps add hue hain. -->
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+#part1Card{border:2px solid var(--accent)}
+#part1Card .p1btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#p1Status{margin-top:12px;font-weight:600;line-height:1.55}
+#balanceGuard{display:none;margin:14px 0;padding:14px 16px;border-radius:12px;line-height:1.6;font-weight:600}
+#balanceGuard.bad{display:block;background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+#balanceGuard.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+#balanceGuard.ok{display:block;background:var(--accent-soft);color:var(--ok);border:1px solid var(--ok)}
+</style>
+<section class="card" id="part1Card">
+<h2><span class="num">1</span> Part 1 — Ulti PDF sidhi karo, ya Skip karo</h2>
+<p>Agar aapki bank statement PDF ulti (upside-down) hai, to pehle yahan PDF chuno. Tool khud check karega ki PDF ulti hai ya sidhi. <b>Ulti nikli to sidhi karke auto import ho jayegi aur aap seedha Part 3 (ledger, entries, balance, XML) par pahunch jaoge</b> — Part 2 me dobara import karne ki zaroorat nahi. PDF pehle se sidhi hai, ya Excel/CSV hai, to <b>Skip</b> karke seedha Part 2 par jao.</p>
+<input type="file" id="p1File" accept="application/pdf,.pdf" aria-label="Part 1 ke liye PDF chuno" />
+<div class="p1btns">
+<button type="button" class="btn primary" id="p1Rotate">Ulti PDF sidhi karo aur seedha Part 3 par jao</button>
+<button type="button" class="btn" id="p1Skip">Skip karo — seedha Part 2 (import) par jao</button>
+<button type="button" class="btn" id="p1Download" style="display:none">Sidhi ki hui PDF download karo</button>
+</div>
+<div id="p1Status" role="status"></div>
+</section>
+<div id="balanceGuard" role="alert"></div>
+
+<script>
+(function(){
+'use strict';
+document.documentElement.lang='hi-Latn';
+document.title='Shubham Statement to Tally — Bank Statement ko Tally XML me badlo, Login nahi chahiye';
+var md=document.querySelector('meta[name="description"]');
+if(md)md.setAttribute('content','Bank statement PDF, Excel ya CSV ko Tally Prime XML me badlo. Login nahi chahiye, bilkul free hai, file aapke browser me hi rehti hai.');
+/* Part 1 card ko upload wale card se pehle le jao, balance guard ko entries se pehle */
+var main=document.querySelector('main');
+var cards=main?main.querySelectorAll('section.card'):[];
+var p1=document.getElementById('part1Card');
+if(main&&cards.length&&p1)main.insertBefore(p1,cards[0]);
+var guard=document.getElementById('balanceGuard');
+var rowsEl=document.getElementById('rows');
+if(guard&&rowsEl&&rowsEl.parentNode)rowsEl.parentNode.insertBefore(guard,rowsEl);
+/* Section number badges: upload=Part 2, baaki=Part 3 */
+var nums=['2','3','3','3'];
+if(cards)for(var ci=0;ci<cards.length&&ci<4;ci++){var n=cards[ci].querySelector('h2 .num');if(n)n.textContent=nums[ci];}
+var D={
+'No login':'Login nahi chahiye','100% Free':'100% Free hai','Tally Prime ready':'Tally Prime ke liye ready hai',
+'Convert your bank statement to':'Apne bank statement ko','in one minute.':'me badlo, sirf 1 minute me.',
+'Upload your statement in PDF, Excel or CSV. Every entry appears in a table, the balance is checked automatically, and you map each entry to its correct ledger — one by one, or search a party name and map all its entries together. Then download a Tally XML file to import directly into Tally Prime.':'Apna statement PDF, Excel ya CSV me upload karo. Har entry table me dikhegi, balance chain se auto check hoga, aur har entry ko sahi ledger se map karo — ek-ek karke, ya party ka naam search karke uski saari entries ek saath. Phir Tally XML download karke seedha Tally Prime me import kar lo.',
+'Upload statement':'Part 1: Ulti PDF sidhi karo ya Skip','Map ledgers':'Part 2: PDF / statement import karo','Download XML':'Part 3: Ledger, entries, balance, XML',
+'No account  ·  No file upload  ·  Works with all major Indian banks  ·  Tally Prime ready':'Account nahi chahiye  ·  File upload nahi hoti  ·  Sab bade Indian banks ke saath chalta hai  ·  Tally Prime ke liye ready hai',
+'Upload statement file':'Part 2 — PDF / statement import karo',
+'Works with statements from HDFC, SBI, ICICI, Axis, Kotak, PNB, Bank of Baroda and other banks. Accepted formats: PDF, Excel (.xlsx / .xls) and CSV.':'HDFC, SBI, ICICI, Axis, Kotak, PNB, Bank of Baroda aur dusre banks ke statements chalte hain. Format: PDF, Excel (.xlsx / .xls) aur CSV. PDF ulti hai to pehle Part 1 me sidhi kar lo, phir auto import hokar seedha Part 3 par jaoge.',
+'Drop your statement file here':'Apni statement file yahan chhodo','PDF, Excel or CSV — select a file, or drag and drop it here':'PDF, Excel ya CSV — file chuno, ya yahan drag karke chhodo','Select file':'File chuno',
+'Private by design.':'Poori privacy hai.','Your file is converted in your browser only. The statement is never uploaded and no login is required. Only ledger names you import or save are kept in this browser, so choosing stays easy next time.':'Aapki file sirf aapke browser me convert hoti hai. Statement kabhi upload nahi hota aur login bhi nahi chahiye. Sirf jo ledger names aap import ya save karte ho, wahi is browser me rehte hain taaki agli baar chunna aasan ho.',
+'No file?':'File nahi hai?','Copy-paste from Excel':'Excel se copy-paste karo','Sample Excel format':'Sample Excel format lo','Enter entries manually':'Entries khud haath se likho',
+'Enter ledger names':'Part 3 — Ledger names likho','Write each name exactly as it appears in your Tally company. A different name will create a new ledger.':'Har naam bilkul waisa likho jaisa aapki Tally company me hai. Alag naam likha to naya ledger ban jayega.',
+'Bank ledger name':'Bank ledger ka naam','The bank ledger in Tally, for example HDFC BANK A/C':'Tally me bank ledger, jaise HDFC BANK A/C','Suspense ledger name':'Suspense ledger ka naam','Only entries you do not map will go to this ledger':'Sirf jo entries aap map nahi karoge, wahi is ledger me jayengi','Company name (optional)':'Company ka naam (optional hai)','Leave blank to import into the company that is currently open':'Khali chhodo to jo company abhi khuli hai, usi me import hoga','Opening balance (optional)':'Opening balance (optional hai)','The starting balance of the statement — used for the balance check':'Statement ka shuru wala balance — balance chain check ke liye kaam aata hai',
+'Create ledgers if they do not exist':'Ledger na ho to bana do','A mapped ledger that is not in your imported ledger list will be created by the XML file itself, under the group you select. Cash will be created under “Cash-in-Hand”. Turn this off if every ledger already exists in Tally.':'Jo mapped ledger aapki imported list me nahi hai, use XML file khud bana degi, aapke chune hue group ke andar. Cash “Cash-in-Hand” me banega. Agar saare ledger Tally me pehle se hain to ise band kar do.',
+'Check entries':'Part 3 — Entries check karo (balance chain ke saath)',
+'If any entry is incorrect, correct it here. Debit means money went out (Payment). Credit means money came in (Receipt). Choose a ledger for each entry, or search a party name below and map many entries to one ledger together. Cash entries become Contra automatically.':'Koi entry galat ho to yahin sudharo. Debit matlab paisa bahar gaya (Payment). Credit matlab paisa andar aaya (Receipt). Amount ka debit/credit balance chain se check hota hai — pichla balance + credit − debit = is row ka balance hona chahiye. Mismatch hua to tool ruk jayega, XML download band ho jayega aur galti bata di jayegi; amount guess nahi kiya jayega. Har entry ke liye ledger chuno, ya neeche party ka naam search karke kai entries ek ledger se map kar do. Cash entries auto Contra ban jati hain.',
+'Ledger mapping':'Ledger mapping karo','Import your ledger list once, then choosing is easy. Search a party name, select all matching entries, write the ledger name and save — all of them go to that one ledger. You can also choose a ledger one by one in each entry row. If an entry should stay in Suspense, select it and use Keep selected in Suspense — or choose Suspense in its Ledger box.':'Apni ledger list ek baar import kar lo, phir chunna aasan ho jata hai. Party ka naam search karo, matching entries select karo, ledger ka naam likho aur save kar do — saari entries usi ledger me jayengi. Har entry row me ek-ek karke bhi ledger chun sakte ho. Entry Suspense me rakhni ho to use select karke “Selected ko Suspense me rakho” dabao — ya uske Ledger box me Suspense chun lo.',
+'Upload a statement to start mapping.':'Mapping shuru karne ke liye pehle statement import karo.','Import ledger list':'Ledger list import karo','Paste ledger names':'Ledger names paste karo','Clear saved ledgers':'Saved ledgers saaf karo',
+'Ledger list can be a Tally XML export, or Excel / CSV / text with ledger names. Imported and saved ledger names stay in this browser only. A ledger name you write that is not in the imported list will be created by the XML file itself.':'Ledger list Tally XML export ho sakti hai, ya Excel / CSV / text jisme ledger names hon. Imported aur saved ledger names sirf is browser me rehte hain. Jo ledger naam aap likhoge aur list me nahi hoga, use XML file khud bana degi.',
+'Search party / narration':'Party / narration search karo','For example the party name in the narration':'Jaise narration me party ka naam','Ledger name':'Ledger ka naam','Choose from the list, or write a new name':'List se chuno, ya naya naam likho','If new, create under group':'Naya ho to is group me banao','Used only when the ledger does not exist':'Sirf tab kaam aayega jab ledger pehle se na ho',
+'Select all matching':'Matching saari select karo','Clear selection':'Selection saaf karo','Save ledger for selected entries':'Selected entries ke liye ledger save karo','Keep selected in Suspense':'Selected ko Suspense me rakho',
+'DATE':'TARIKH','NARRATION':'NARRATION','REF / CHEQUE NO':'REF / CHEQUE NO','DEBIT ₹':'DEBIT ₹ (bahar gaya)','CREDIT ₹':'CREDIT ₹ (andar aaya)','BALANCE ₹':'BALANCE ₹','LEDGER':'LEDGER',
+'No entries yet.':'Abhi koi entry nahi hai.','Upload a statement file above and the entries will appear here automatically.':'Upar statement import karo, entries yahan auto dikh jayengi.','+ Add entry':'+ Entry jodo','Clear all entries':'Saari entries saaf karo',
+'TOTAL ENTRIES':'TOTAL ENTRIES','TOTAL DEBIT (OUT)':'TOTAL DEBIT (BAHAR GAYA)','TOTAL CREDIT (IN)':'TOTAL CREDIT (ANDAR AAYA)','CLOSING BALANCE':'CLOSING BALANCE','BALANCE CHECK':'BALANCE CHECK','No balance':'Balance nahi mila','Passed':'Pass ho gaya','Failed':'Fail — mismatch hai','Mismatch':'Mismatch hai',
+'Download Tally XML':'Part 3 — Tally XML download karo','The XML file is imported into Tally Prime. The Excel and CSV files are for your records and checking.':'XML file Tally Prime me import hoti hai. Excel aur CSV files aapke record aur checking ke liye hain. Balance chain me mismatch hoga to download band rahega — pehle galti sudharo, guess nahi chalega.',
+'Download Excel':'Excel download karo','Download CSV':'CSV download karo','How to import into Tally':'Tally me import kaise karein',
+'Open Tally Prime and select your company.':'Tally Prime kholo aur apni company chuno.','Go to':'Upar','at the top, then select':', phir chuno','For File Format, select':'File Format me chuno','For File to Import, select the downloaded':'File to Import me download ki hui','file.':'file chuno.','Press':'Dabao','. Mapped entries will go directly to their ledger, cash entries will come as Contra, and any entry you did not map will go to Suspense.':'Mapped entries seedha apne ledger me jayengi, cash entries Contra aayengi, aur jo entry map nahi ki wo Suspense me jayegi.',
+'Open the bank ledger and match the closing balance with your statement.':'Bank ledger kholkar closing balance apne statement se mila lo.',
+'Take a backup of your Tally data before importing. If you import the same XML file twice, the entries will be added twice — please be careful.':'Import se pehle Tally data ka backup le lo. Ek hi XML file do baar import ki to entries do baar jud jayengi — dhyan rakho.',
+'Common questions':'Aam sawal','Do I need to log in or pay?':'Kya login ya paise dene padenge?','No. There is no login and no account. The tool is completely free — open the page, upload your statement, and download the XML.':'Nahi. Na login hai, na account. Tool bilkul free hai — page kholo, statement import karo, XML download kar lo.',
+'Is my statement safe?':'Kya mera statement safe hai?','Yes. Your file is read only in the browser on your phone or computer. Nothing is uploaded to a server, so you can use your bank statement with confidence.':'Haan. Aapki file sirf aapke phone ya computer ke browser me padhi jati hai. Server par kuch upload nahi hota, isliye bank statement bina fikar use kar sakte ho.',
+'No entries were found in my PDF. What should I do?':'Meri PDF me entries nahi mili. Kya karoon?','Entries cannot be read from a scanned photo PDF. Download an Excel or CSV statement from your bank website or app and upload that instead, or copy-paste rows from Excel. For a password-protected PDF, you will be asked for the password, which also stays in your browser.':'Scanned photo wali PDF se entries nahi padhi ja sakti. Pehle dekho PDF ulti to nahi — ulti ho to Part 1 me sidhi kar lo, auto import hokar seedha Part 3 par jaoge. Phir bhi na mile to bank ki website ya app se Excel/CSV statement download karke import karo, ya Excel se rows copy-paste kar do. Password wali PDF ka password manga jayega, wo bhi browser me hi rehta hai.',
+'Do I have to map every entry?':'Kya har entry map karni padegi?','No. Map the entries you know — one by one, or search a party name, select all matching entries and save one ledger for all of them. Any entry you leave unmapped goes to Suspense, so your bank balance stays correct and you can move it later in Tally. You can also clearly keep selected entries in Suspense with the Keep selected in Suspense button.':'Nahi. Jo entries pehchante ho wahi map karo — ek-ek karke, ya party ka naam search karke matching entries select karo aur sabke liye ek ledger save kar do. Jo entry map nahi karoge wo Suspense me jayegi, bank balance sahi rahega aur baad me Tally me use hata sakte ho. “Selected ko Suspense me rakho” button se entries saaf taur par Suspense me bhi rakh sakte ho.',
+'How do I import my ledger list?':'Apni ledger list import kaise karoon?','Use the Import ledger list button above. You can import a Tally XML export, or an Excel, CSV or text file with ledger names — or simply paste the names. After that, choosing a ledger is easy: start typing and pick from the list. If a ledger you write is not in the imported list, the XML file creates it in Tally by itself.':'Upar wala “Ledger list import karo” button use karo. Tally XML export, ya ledger names wali Excel, CSV ya text file import kar sakte ho — ya naam seedha paste kar do. Uske baad ledger chunna aasan hai: likhna shuru karo aur list se chun lo. Jo ledger list me nahi hoga, use XML file Tally me khud bana degi.',
+'What happens to cash entries?':'Cash entries ka kya hota hai?','Cash deposit and cash withdrawal entries are mapped to the Cash ledger and become Contra vouchers in Tally, exactly like a bank-to-cash or cash-to-bank entry should be.':'Cash deposit aur cash withdrawal entries Cash ledger se map hokar Tally me Contra voucher ban jati hain, bilkul bank-to-cash ya cash-to-bank entry ki tarah.',
+'The balance check is failing. Why?':'Balance check fail ho raha hai. Kyun?','It means an entry is missing, an entry appears twice, or a debit/credit was read the wrong way. Check the rows marked in red, correct the amount or balance, and the check will pass automatically.':'Matlab koi entry chhooti hai, koi entry do baar aa gayi hai, ya debit/credit ulta padha gaya hai. Balance chain har row par check hoti hai: pichla balance + credit − debit = is row ka balance. Lal nishan wali rows dekho, amount ya balance sudharo — jab tak mismatch rahega XML download band rahega, kyunki amount guess karna sahi nahi. Sudharte hi check auto pass ho jayega.',
+'A free tool by Shubham Khalas, Ahmedabad. No login. Your files never leave your browser.':'Shubham Khalas, Ahmedabad ka free tool. Login nahi chahiye. Aapki files browser se bahar kabhi nahi jati.',
+'Search entries...':'Entries search karo...','Choose or write ledger name':'Ledger naam chuno ya likho','Paste ledger names here':'Ledger names yahan paste karo','Save':'Save karo','Cancel':'Cancel karo','Close':'Band karo','Delete':'Hatao','Remove':'Hatao','Add':'Jodo','entries':'entries','mapped':'mapped ho gayi','in Suspense':'Suspense me hain','cash (Contra)':'cash (Contra)','duplicates ignored':'duplicate entries ignore ki gayi','still in Suspense':'abhi Suspense me hain','ready to download':'download ke liye ready hai','Balance check passed.':'Balance check pass ho gaya.','Balance check failed.':'Balance check fail ho gaya — mismatch hai.','No balance was found in the statement, so the balance check could not run. Please review the entries carefully.':'Statement me balance nahi mila, isliye balance chain check nahi ho paya. Entries dhyan se khud check kar lo — amount guess nahi kiya gaya hai.'
+};
+var P=[
+[/(\d+) imported/g,'$1 ledger import ho gaye'],[/(\d+) selected/g,'$1 selected hain'],
+[/(\d+) of (\d+) entries mapped · (\d+) not mapped yet \(will go to ([^)]+)\)/g,'$2 me se $1 entries mapped ho gayi · $3 abhi mapped nahi hain (wo $4 me jayengi)'],
+[/(\d+) entries found\./g,'$1 entries mil gayi.'],[/(\d+) duplicate entries were ignored\./g,'$1 duplicate entries ignore kar di gayi.'],
+[/(\d+) rows could not be read and were skipped\./g,'$1 rows padhi nahi ja saki, isliye skip kar di gayi.'],
+[/(\d+) entries read from the pasted data\./g,'Paste kiye hue data se $1 entries padhi gayi.'],
+[/(\d+) entries read from the sample format\./g,'Sample format se $1 entries padhi gayi.'],
+[/Sample format downloaded\. Fill in your entries and upload that file above — or upload your bank Excel\/CSV directly\./g,'Sample format download ho gaya. Usme entries bhar kar upar import kar do — ya bank ki Excel/CSV seedha import kar do.'],
+[/(\d+) ledger names imported from (.+)\. They are saved in this browser\./g,'$1 ledger names $2 se import ho gaye. Ye is browser me save ho gaye hain.'],
+[/(\d+) ledger names saved\. They will stay saved in this browser\./g,'$1 ledger names save ho gaye. Ye is browser me save rahenge.'],
+[/Ledger saved for (\d+) (entry|entries)\./g,'$1 entries ke liye ledger save ho gaya.'],
+[/Kept in (.+)/g,'$1 me rakha gaya'],[/Saved to (.+)/g,'$1 me save ho gaya'],
+[/Could not read (.+)\. Try another file, or use Copy-paste from Excel below\./g,'$1 padhi nahi ja saki. Dusri file try karo, ya neeche Excel se copy-paste karo.'],
+[/The file (.+) is password protected\. Enter its password below to open it\./g,'File $1 password se band hai. Use kholne ke liye neeche password likho.'],
+[/Opening (.+)…/g,'$1 khul rahi hai…'],[/Reading (.+)…/g,'$1 padhi ja rahi hai…'],
+[/Select entry (\d+) for ledger mapping/g,'Ledger mapping ke liye entry $1 select karo'],
+[/Delete entry (\d+)/g,'Entry $1 hatao'],[/Remove entry (\d+)/g,'Entry $1 hatao'],
+[/Debit amount — entry (\d+)/g,'Debit amount — entry $1'],[/Credit amount — entry (\d+)/g,'Credit amount — entry $1'],
+[/Balance — entry (\d+)/g,'Balance — entry $1'],[/Narration — entry (\d+)/g,'Narration — entry $1'],
+[/Date — entry (\d+)/g,'Tarikh — entry $1'],[/Ledger — entry (\d+)/g,'Ledger — entry $1'],
+[/Ref \/ Cheque No — entry (\d+)/g,'Ref / Cheque No — entry $1'],
+[/First select entries — search a party name, then tick Select all matching\./g,'Pehle entries select karo — party ka naam search karo, phir “Matching saari select karo” par tick karo.'],
+[/will stay in Suspense\. You can map (it|them) to a ledger any time before downloading\./g,'Suspense me rahengi. Download se pehle kabhi bhi inhe ledger se map kar sakte ho.'],
+[/If this ledger does not exist in Tally, the XML file will create it under “([^”]+)” by itself\./g,'Agar ye ledger Tally me nahi hai, to XML file use “$1” group me khud bana degi.'],
+[/Ledger creation is off — make sure this ledger already exists in Tally\./g,'Ledger banana band hai — pakka kar lo ki ye ledger Tally me pehle se hai.']
+];
+function tr(s){
+ if(!s)return s;
+ var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);var core=m[2];
+ if(D[core])return m[1]+D[core]+m[3];
+ var out=s;
+ for(var i=0;i<P.length;i++)out=out.replace(P[i][0],P[i][1]);
+ return out;
+}
+function walk(node){
+ if(!node)return;
+ if(node.nodeType===3){var p=node.parentNode;if(p&&/^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(p.tagName))return;if(p&&p.closest&&p.closest('#part1Card,#balanceGuard'))return;var v=tr(node.nodeValue);if(v!==node.nodeValue)node.nodeValue=v;return;}
+ if(node.nodeType!==1)return;
+ if(/^(SCRIPT|STYLE|OPTION)$/.test(node.tagName))return;
+ if(node.id==='part1Card'||node.id==='balanceGuard')return;
+ ['placeholder','aria-label','title'].forEach(function(a){if(node.hasAttribute&&node.hasAttribute(a)){var v=tr(node.getAttribute(a));if(v!==node.getAttribute(a))node.setAttribute(a,v);}});
+ for(var i=0;i<node.childNodes.length;i++)walk(node.childNodes[i]);
+}
+walk(document.body);
+var busy=false;
+new MutationObserver(function(muts){
+ if(busy)return;busy=true;
+ try{muts.forEach(function(mu){if(mu.type==='characterData')walk(mu.target);else if(mu.type==='attributes')walk(mu.target);else mu.addedNodes.forEach(walk);});}finally{busy=false;}
+}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var p1File=document.getElementById('p1File'),p1Status=document.getElementById('p1Status'),p1Rotate=document.getElementById('p1Rotate'),p1Skip=document.getElementById('p1Skip'),p1Download=document.getElementById('p1Download');
+var detected=[];var correctedUrl=null;var correctedName='sidhi-statement.pdf';
+function say(html){if(p1Status)p1Status.innerHTML=html;}
+function sectionByHeading(words){var hs=document.querySelectorAll('main section.card h2');for(var i=0;i<hs.length;i++){if(words.test(hs[i].textContent))return hs[i].closest('section');}return null;}
+function goPart2(){var s=sectionByHeading(/Part 2|Upload statement file/);if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
+function goPart3(){var s=sectionByHeading(/Part 3 — Ledger|Enter ledger names/);if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
+if(p1Skip)p1Skip.addEventListener('click',function(){say('Theek hai, Part 1 skip kar diya. Ab Part 2 me apni PDF / Excel / CSV statement import karo.');goPart2();});
+function angleOf(t){var a=Math.atan2(t[1],t[0])*180/Math.PI;if(a<0)a+=360;return a;}
+async function detect(file){
+ detected=[];
+ if(!window.pdfjsLib)return null;
+ var buf=await file.arrayBuffer();
+ var pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+ var ulti=0,sidhi=0,tedhi=0;
+ for(var p=1;p<=pdf.numPages;p++){
+  var page=await pdf.getPage(p);
+  var rot=((page.rotate||0)%360+360)%360;
+  var counts={0:0,90:0,180:0,270:0};
+  try{var tc=await page.getTextContent();tc.items.forEach(function(it){if(it.transform){var a=angleOf(it.transform);var bucket=Math.round(a/90)*90%360;counts[bucket]=(counts[bucket]||0)+String(it.str||'').length;}});}catch(e){}
+  var best=0,bestVal=-1;Object.keys(counts).forEach(function(k){if(counts[k]>bestVal){bestVal=counts[k];best=+k;}});
+  var isUlti=(rot===180)||(bestVal>0&&best===180);
+  var isTedhi=(rot===90||rot===270)||(bestVal>0&&(best===90||best===270));
+  if(isUlti){ulti++;detected.push(p-1);}
+  else if(isTedhi){tedhi++;detected.push(p-1);}
+  else sidhi++;
+ }
+ return {pages:pdf.numPages,ulti:ulti,sidhi:sidhi,tedhi:tedhi};
+}
+if(p1File)p1File.addEventListener('change',async function(){
+ var f=p1File.files&&p1File.files[0];if(!f)return;
+ say('PDF check ho rahi hai — ulti hai ya sidhi, khud pata lagaya ja raha hai…');
+ try{
+  var r=await detect(f);
+  if(!r){say('PDF chuni gayi: <b>'+f.name+'</b>. Auto check nahi ho paya, lekin PDF ulti hai to neeche wala button dabao — sidhi karke auto import ho jayegi aur seedha Part 3 par jaoge. Sidhi hai to Skip karo.');return;}
+  if(r.ulti>0)say('Auto check: <b>'+r.pages+' pages me se '+r.ulti+' page ULTE mile</b> ('+f.name+'). Neeche “Ulti PDF sidhi karo” dabao — sidhi hote hi auto import hoga aur seedha Part 3 (ledger, entries, balance, XML) par pahunch jaoge.');
+  else if(r.tedhi>0)say('Auto check: <b>'+r.tedhi+' page tedhe (90°/270°) mile</b>. Neeche wala button dabao — page sidha karke auto import hoga aur seedha Part 3 par jaoge.');
+  else say('Auto check: <b>PDF sidhi lag rahi hai</b> ('+r.pages+' pages). Part 1 ki zaroorat nahi — Skip karke Part 2 me import karo, ya yahin se button dabakar seedha Part 3 par bhi ja sakte ho.');
+ }catch(e){
+  say('PDF auto check nahi ho paya. Agar PDF password wali hai to Part 1 skip karke Part 2 me import karo, wahan password manga jayega. Warna dusri PDF try karo. Guess nahi kiya jayega.');
+ }
+});
+function waitEntriesThenPart3(){
+ var tries=0;
+ var iv=setInterval(function(){
+  tries++;
+  var rows=document.querySelectorAll('#rows .row');
+  if(rows.length>0){clearInterval(iv);say('Ho gaya! PDF sidhi ho gayi, entries auto import ho gayi hain. Ab aap <b>Part 3</b> par ho — ledger map karo, balance chain check dekho, phir XML download karo.');goPart3();return;}
+  var msg=document.getElementById('fileMsg');
+  if(tries>60){clearInterval(iv);say('PDF sidhi karke import bheja gaya, lekin entries abhi nahi dikhi. Part 2 ka message dekho — scanned photo PDF se entries nahi padhi ja sakti. Sidhi ki hui PDF upar wale button se download bhi kar sakte ho.');goPart2();}
+ },500);
+}
+if(p1Rotate)p1Rotate.addEventListener('click',async function(){
+ var f=p1File&&p1File.files&&p1File.files[0];
+ if(!f){say('Pehle upar apni ulti PDF chuno, phir ye button dabao. PDF sidhi hai ya Excel/CSV hai to Skip karo.');if(p1File)p1File.focus();return;}
+ if(!window.PDFLib){say('PDF sidhi karne wala hissa load nahi hua. Internet check karke page refresh karo, ya Part 1 skip karke Part 2 me import karo.');return;}
+ p1Rotate.disabled=true;
+ say('PDF sidhi ki ja rahi hai…');
+ try{
+  var bytes=await f.arrayBuffer();
+  var doc=await window.PDFLib.PDFDocument.load(bytes,{ignoreEncryption:false});
+  var pages=doc.getPages();
+  var targets=detected.length?detected:pages.map(function(_,i){return i;});
+  targets.forEach(function(i){var pg=pages[i];if(!pg)return;var cur=pg.getRotation().angle||0;pg.setRotation(window.PDFLib.degrees((cur+180)%360));});
+  var out=await doc.save();
+  correctedName=f.name.replace(/\.pdf$/i,'')+'-sidhi.pdf';
+  var blob=new Blob([out],{type:'application/pdf'});
+  if(correctedUrl)URL.revokeObjectURL(correctedUrl);
+  correctedUrl=URL.createObjectURL(blob);
+  if(p1Download){p1Download.style.display='';p1Download.onclick=function(){var a=document.createElement('a');a.href=correctedUrl;a.download=correctedName;document.body.appendChild(a);a.click();a.remove();};}
+  var corrected=new File([blob],correctedName,{type:'application/pdf'});
+  var input=document.getElementById('file');
+  if(!input)throw new Error('import input nahi mila');
+  var dt=new DataTransfer();dt.items.add(corrected);input.files=dt.files;
+  say('PDF sidhi ho gayi ('+targets.length+' page ghumaye). Ab auto import ho raha hai — seedha Part 3 par le jaya jayega…');
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  waitEntriesThenPart3();
+ }catch(e){
+  say('PDF sidhi nahi ho payi. Agar PDF password wali hai to Part 1 skip karke Part 2 me import karo, wahan password manga jayega. Warna file check karke dobara try karo — guess nahi kiya jayega.');
+ }finally{p1Rotate.disabled=false;}
+});
+/* ===== Balance chain guard: amount guess nahi, mismatch par download band ===== */
+var guard=document.getElementById('balanceGuard');
+var dlButtons=[];
+document.querySelectorAll('button').forEach(function(b){if(/Download (Tally XML|Excel|CSV)/.test(b.textContent))dlButtons.push(b);});
+function num(v){if(v==null)return null;var s=String(v).replace(/[,₹\s]/g,'').replace(/\((.*)\)/,'-$1');if(s===''||s==='-'||s==='—')return null;var n=parseFloat(s);return isNaN(n)?null:n;}
+function fmt(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function openingValue(){var el=document.getElementById('openingBal')||document.querySelector('input[aria-label*="Opening balance"],input[aria-label*="Opening balance (optional hai)"]');if(el)return num(el.value);var inputs=document.querySelectorAll('main section.card input');for(var i=0;i<inputs.length;i++){var lab=inputs[i].closest('label');if(lab&&/Opening balance/.test(lab.textContent))return num(inputs[i].value);}return null;}
+var guardTimer=null;
+function checkChain(){
+ if(!guard)return;
+ var rows=document.querySelectorAll('#rows .row');
+ if(!rows.length){guard.className='';guard.innerHTML='';dlButtons.forEach(function(b){b.disabled=false;});return;}
+ var prev=openingValue();var problems=[];var noBalance=0;var checked=0;
+ rows.forEach(function(row,idx){
+  var inputs=Array.prototype.filter.call(row.querySelectorAll('input'),function(i){return i.type!=='checkbox';});
+  if(inputs.length<6)return;
+  var debit=num(inputs[3].value)||0,credit=num(inputs[4].value)||0,balance=num(inputs[5].value);
+  var narration=inputs[1].value||'';
+  if(debit>0&&credit>0)problems.push('Row '+(idx+1)+(narration?' ('+narration+')':'')+': debit aur credit dono bhare hain ('+fmt(debit)+' / '+fmt(credit)+'). Ek hi sahi hoga — statement dekh kar sudharo.');
+  if(balance==null){if(debit||credit)noBalance++;return;}
+  if(prev==null){prev=balance-credit+debit;return;}
+  var expected=prev+credit-debit;checked++;
+  if(Math.abs(expected-balance)>0.01){
+   var swapped=prev-credit+debit;
+   var hint=Math.abs(swapped-balance)<=0.01?' Debit/Credit ulta lag raha hai — statement se pakka karke khud sudharo, tool guess karke nahi badlega.':'';
+   problems.push('Row '+(idx+1)+(narration?' ('+narration+')':'')+': pichla balance '+fmt(prev)+' + credit '+fmt(credit)+' − debit '+fmt(debit)+' = '+fmt(expected)+' hona chahiye, lekin statement balance '+fmt(balance)+' hai. Farak '+fmt(Math.abs(expected-balance))+'.'+hint);
+  }
+  prev=balance;
+ });
+ if(problems.length){
+  guard.className='bad';
+  guard.innerHTML='⛔ <b>Ruko! Balance chain me mismatch hai, isliye XML / Excel / CSV download band kar diya gaya hai.</b> Amount guess nahi kiya gaya. Neeche wali galti statement dekh kar sudharo, phir download khud khul jayega:<br>• '+problems.slice(0,8).join('<br>• ')+(problems.length>8?'<br>• …aur '+(problems.length-8)+' galtiyan aur hain.':'');
+  dlButtons.forEach(function(b){b.disabled=true;});
+ }else if(checked>0){
+  guard.className='ok';
+  guard.innerHTML='✅ <b>Balance chain sahi hai.</b> '+checked+' rows par pichla balance + credit − debit = row balance mil gaya, matlab debit/credit sahi disha me hain.'+(noBalance?' '+noBalance+' rows me balance nahi tha, unpar chain check nahi ho paya — wo khud dekh lo.':'');
+  dlButtons.forEach(function(b){b.disabled=false;});
+ }else{
+  guard.className='warn';
+  guard.innerHTML='⚠️ <b>Balance chain check nahi ho paya</b> kyunki rows me balance nahi hai. Debit (bahar gaya) aur credit (andar aaya) khud statement se mila lo — tool amount guess nahi karega.';
+  dlButtons.forEach(function(b){b.disabled=false;});
+ }
+}
+function schedule(){clearTimeout(guardTimer);guardTimer=setTimeout(checkChain,250);}
+document.addEventListener('input',schedule,true);
+document.addEventListener('change',schedule,true);
+var rowsEl=document.getElementById('rows');
+if(rowsEl)new MutationObserver(schedule).observe(rowsEl,{childList:true,subtree:true});
+schedule();
+})();
+</script>
+
+<style>
+.wiz-hidden{display:none!important}
+#wizBar{position:sticky;top:0;z-index:50;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:14px 0;box-shadow:var(--shadow)}
+#wizBar button{flex:1;min-width:150px;padding:12px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card2);color:var(--ink);font-weight:800;cursor:pointer;font-size:15px}
+#wizBar button.active{border-color:var(--accent);background:var(--accent-soft)}
+#wizBar button.done{border-color:var(--ok)}
+.wizNav{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.wizNav .btn{flex:1;min-width:180px;padding:14px;font-size:16px}
+</style>
+<script>
+(function(){
+'use strict';
+var main=document.querySelector('main');if(!main)return;
+var cards=Array.prototype.slice.call(main.querySelectorAll('section.card'));
+var p1=document.getElementById('part1Card');
+var upload=cards.filter(function(c){return c!==p1;})[0];
+var rest=cards.filter(function(c){return c!==p1&&c!==upload;});
+var faq=rest.filter(function(c){return /Common questions|Aam sawal/.test(c.textContent);})[0];
+var part3=rest.filter(function(c){return c!==faq;});
+/* Hero saaf karo: lamba paragraph, purane steps, trust line chhupao */
+var h1=document.querySelector('h1');
+if(h1){var hero=h1.parentElement;if(hero){hero.querySelectorAll('p').forEach(function(p){p.classList.add('wiz-hidden');});}}
+document.querySelectorAll('div,section,ul').forEach(function(el){
+ var t=(el.textContent||'').trim();
+ if(t.indexOf('Part 1: Ulti PDF sidhi karo ya Skip')>-1&&t.indexOf('Part 3: Ledger')>-1&&t.length<220)el.classList.add('wiz-hidden');
+ if(t.indexOf('Account nahi chahiye')===0&&t.length<220)el.classList.add('wiz-hidden');
+});
+var bar=document.createElement('nav');bar.id='wizBar';bar.setAttribute('aria-label','Steps');
+bar.innerHTML='<button type="button" data-part="1">1️⃣ Part 1<br>Ulti PDF sidhi / Skip</button><button type="button" data-part="2">2️⃣ Part 2<br>PDF / statement import</button><button type="button" data-part="3">3️⃣ Part 3<br>Ledger · Entries · Balance · XML</button><button type="button" data-part="faq" style="flex:0 1 130px">❓ Sawal-jawab</button>';
+main.insertBefore(bar,main.firstChild);
+var current=1;
+function show(part){
+ current=part;
+ if(p1)p1.classList.toggle('wiz-hidden',part!==1);
+ if(upload)upload.classList.toggle('wiz-hidden',part!==2);
+ part3.forEach(function(c){c.classList.toggle('wiz-hidden',part!==3);});
+ if(faq)faq.classList.toggle('wiz-hidden',part!=='faq');
+ bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',String(part)===b.getAttribute('data-part'));});
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+window.__showPart=show;
+bar.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v=b.getAttribute('data-part');show(v==='faq'?'faq':+v);});
+function navRow(parent,buttons){
+ if(!parent)return;var row=document.createElement('div');row.className='wizNav';
+ buttons.forEach(function(cfg){var b=document.createElement('button');b.type='button';b.className='btn'+(cfg.primary?' primary':'');b.textContent=cfg.label;b.addEventListener('click',function(){show(cfg.to);});row.appendChild(b);});
+ parent.appendChild(row);
+}
+navRow(upload,[{label:'← Peeche: Part 1 (ulti PDF)',to:1},{label:'Aage badho: Part 3 — Ledger, entries, balance, XML →',to:3,primary:true}]);
+if(part3.length)navRow(part3[part3.length-1],[{label:'← Peeche: Part 2 (import)',to:2},{label:'Shuru se: Part 1',to:1}]);
+if(faq)navRow(faq,[{label:'← Wapas Part 1 par jao',to:1,primary:true}]);
+/* Part 1 ke Skip / auto-import ko wizard se jodo */
+var skip=document.getElementById('p1Skip');
+if(skip)skip.addEventListener('click',function(){setTimeout(function(){show(2);},50);});
+var wasRows=0;
+setInterval(function(){
+ var n=document.querySelectorAll('#rows .row').length;
+ var b3=bar.querySelector('[data-part="3"]');
+ if(b3)b3.classList.toggle('done',n>0);
+ if(n>0&&wasRows===0&&current===1){show(3);}
+ wasRows=n;
+},700);
+show(1);
+})();
+</script>
+</body></html>
