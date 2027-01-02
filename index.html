@@ -2405,7 +2405,7 @@ var susp=document.getElementById('suspPanel');if(susp)part4.appendChild(susp);
 var mapbox=document.getElementById('mapbox');if(mapbox)part4.appendChild(mapbox);
 var sl=document.getElementById('suspLedger');if(sl)sl.setAttribute('list','ledgerOptions');
 /* Purani entries card khali ho gayi, hata do; purani nav rows hata do */
-if(entries&&entries!==part3)entries.remove();
+if(entries&&entries!==part3){Array.prototype.slice.call(entries.children).forEach(function(n){if(n.tagName!=='H2')part3.appendChild(n);});entries.remove();}
 document.querySelectorAll('.wizNav').forEach(function(n){n.remove();});
 main.insertBefore(part3,download||faq||null);
 main.insertBefore(part4,download||faq||null);
