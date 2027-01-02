@@ -2320,4 +2320,53 @@ setInterval(function(){
 show(1);
 })();
 </script>
+
+<style>
+#suspPanel{border:2px solid var(--warn);background:var(--warn-soft);border-radius:14px;padding:16px;margin:14px 0}
+#suspPanel h3{margin:0 0 6px}
+#suspPanel .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:700px){#suspPanel .grid{grid-template-columns:1fr}}
+#suspPanel label{font-weight:700;display:block}
+#suspPanel input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);margin-top:5px;font-size:16px}
+#suspPanel .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#suspPanel .btn{flex:1;min-width:200px;padding:13px;font-size:16px}
+#suspStatus{margin-top:10px;font-weight:700;line-height:1.55}
+</style>
+<script>
+(function(){
+'use strict';
+function suspenseName(){var el=document.getElementById('suspenseLedger');return (el&&el.value.trim())||'SUSPENSE';}
+function rowInputs(row){return Array.prototype.filter.call(row.querySelectorAll('input'),function(i){return i.type!=='checkbox';});}
+function setLedger(row,name){var ins=rowInputs(row);var led=ins[6];if(!led)return false;if(led.value===name)return false;led.value=name;led.dispatchEvent(new Event('input',{bubbles:true}));led.dispatchEvent(new Event('change',{bubbles:true}));return true;}
+var filling=false;
+function fillSuspense(){if(filling)return;filling=true;try{document.querySelectorAll('#rows .row').forEach(function(row){var ins=rowInputs(row);var led=ins[6];if(led&&!led.value.trim())setLedger(row,suspenseName());});}finally{filling=false;}}
+var rowsEl=document.getElementById('rows');
+if(rowsEl)new MutationObserver(function(){setTimeout(fillSuspense,60);}).observe(rowsEl,{childList:true});
+setTimeout(fillSuspense,300);
+var panel=document.createElement('div');panel.id='suspPanel';
+panel.innerHTML='<h3>🗂️ Pehle sab entries Suspense me hain — narration dekh ke ledger badlo</h3>'+
+'<div>Import hote hi <b>saari entries Suspense me dal di jati hain</b>, taaki bank balance hamesha sahi rahe. Ab narration me party ka naam search karo, sahi ledger likho, aur ek click me un saari matching entries ka ledger badal do. Ek-ek entry ka ledger neeche table me bhi badal sakte ho.</div>'+
+'<div class="grid"><label>Narration me search karo<input id="suspSearch" type="search" placeholder="Jaise: RAMESH, UPI, SALARY, RENT…"></label>'+
+'<label>In entries ka naya ledger<input id="suspLedger" type="text" placeholder="Ledger naam chuno ya likho"></label></div>'+
+'<div class="btns"><button type="button" class="btn primary" id="suspApply">Matching entries ka ledger badlo</button>'+
+'<button type="button" class="btn" id="suspReset">Sab entries wapas Suspense me dalo</button></div>'+
+'<div id="suspStatus" role="status"></div>';
+var mapLedger=document.getElementById('mapLedger');
+var entriesCard=null;
+document.querySelectorAll('main section.card').forEach(function(c){if(/Check entries|Entries check karo/.test(c.textContent)&&!entriesCard)entriesCard=c;});
+if(entriesCard){var h=entriesCard.querySelector('h2');if(h&&h.nextSibling)entriesCard.insertBefore(panel,h.nextSibling);else entriesCard.insertBefore(panel,entriesCard.firstChild);}
+else if(rowsEl&&rowsEl.parentNode)rowsEl.parentNode.insertBefore(panel,rowsEl);
+var search=document.getElementById('suspSearch'),ledger=document.getElementById('suspLedger'),status=document.getElementById('suspStatus');
+if(mapLedger&&mapLedger.getAttribute('list')&&ledger)ledger.setAttribute('list',mapLedger.getAttribute('list'));
+function matching(){var q=(search.value||'').trim().toLowerCase();var out=[];document.querySelectorAll('#rows .row').forEach(function(row){var ins=rowInputs(row);var nar=(ins[1]&&ins[1].value||'').toLowerCase();if(q&&nar.indexOf(q)>-1)out.push(row);});return out;}
+function refresh(){var total=document.querySelectorAll('#rows .row').length;var susp=0;document.querySelectorAll('#rows .row').forEach(function(r){var ins=rowInputs(r);if(ins[6]&&ins[6].value.trim().toLowerCase()===suspenseName().toLowerCase())susp++;});var q=(search.value||'').trim();status.textContent=total?('Total '+total+' entries hain, unme se '+susp+' abhi Suspense me hain.'+(q?' Narration me “'+q+'” wali '+matching().length+' entries mili.':'')):'Abhi koi entry nahi hai — pehle Part 1/Part 2 se statement import karo, saari entries pehle Suspense me aayengi.';}
+search.addEventListener('input',refresh);
+if(rowsEl)new MutationObserver(function(){setTimeout(refresh,80);}).observe(rowsEl,{childList:true});
+document.addEventListener('change',function(){setTimeout(refresh,80);},true);
+document.getElementById('suspApply').addEventListener('click',function(){var name=(ledger.value||'').trim();var rows=matching();if(!(search.value||'').trim()){status.textContent='Pehle narration me search karo — jaise party ka naam. Bina search ke sabka ledger nahi badla jayega.';search.focus();return;}if(!rows.length){status.textContent='Is narration se koi entry nahi mili. Naam check karke dobara search karo.';return;}if(!name){status.textContent='Naya ledger naam likho, phir button dabao.';ledger.focus();return;}rows.forEach(function(r){setLedger(r,name);});status.textContent='Ho gaya! Narration “'+search.value.trim()+'” wali '+rows.length+' entries ka ledger badal kar “'+name+'” kar diya gaya. Neeche table me dekh lo.';setTimeout(refresh,150);});
+document.getElementById('suspReset').addEventListener('click',function(){var n=0;document.querySelectorAll('#rows .row').forEach(function(r){var ins=rowInputs(r);var cur=ins[6]?ins[6].value.trim().toLowerCase():'';if(cur==='cash')return;if(setLedger(r,suspenseName()))n++;});status.textContent='Sab entries wapas Suspense me dal di gayi ('+n+' badli gayi, Cash/Contra entries ko nahi chheda). Ab narration search karke ledger badlo.';setTimeout(refresh,150);});
+refresh();
+})();
+</script>
+
 </body></html>
