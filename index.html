@@ -2194,7 +2194,7 @@ if(p1Rotate)p1Rotate.addEventListener('click',async function(){
   correctedUrl=URL.createObjectURL(blob);
   if(p1Download){p1Download.style.display='';p1Download.onclick=function(){var a=document.createElement('a');a.href=correctedUrl;a.download=correctedName;document.body.appendChild(a);a.click();a.remove();};}
   var corrected=new File([blob],correctedName,{type:'application/pdf'});
-  var input=document.getElementById('file');
+  var input=document.getElementById('fileInput');
   if(!input)throw new Error('import input nahi mila');
   var dt=new DataTransfer();dt.items.add(corrected);input.files=dt.files;
   say('PDF sidhi ho gayi ('+targets.length+' page ghumaye). Ab auto import ho raha hai — seedha Part 3 par le jaya jayega…');
@@ -2366,6 +2366,91 @@ document.addEventListener('change',function(){setTimeout(refresh,80);},true);
 document.getElementById('suspApply').addEventListener('click',function(){var name=(ledger.value||'').trim();var rows=matching();if(!(search.value||'').trim()){status.textContent='Pehle narration me search karo — jaise party ka naam. Bina search ke sabka ledger nahi badla jayega.';search.focus();return;}if(!rows.length){status.textContent='Is narration se koi entry nahi mili. Naam check karke dobara search karo.';return;}if(!name){status.textContent='Naya ledger naam likho, phir button dabao.';ledger.focus();return;}rows.forEach(function(r){setLedger(r,name);});status.textContent='Ho gaya! Narration “'+search.value.trim()+'” wali '+rows.length+' entries ka ledger badal kar “'+name+'” kar diya gaya. Neeche table me dekh lo.';setTimeout(refresh,150);});
 document.getElementById('suspReset').addEventListener('click',function(){var n=0;document.querySelectorAll('#rows .row').forEach(function(r){var ins=rowInputs(r);var cur=ins[6]?ins[6].value.trim().toLowerCase():'';if(cur==='cash')return;if(setLedger(r,suspenseName()))n++;});status.textContent='Sab entries wapas Suspense me dal di gayi ('+n+' badli gayi, Cash/Contra entries ko nahi chheda). Ab narration search karke ledger badlo.';setTimeout(refresh,150);});
 refresh();
+})();
+</script>
+
+
+
+<style>
+#wizBar{display:none!important}
+#wizBar5{position:static;display:flex;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:14px 0;box-shadow:var(--shadow)}
+#wizBar5 button{flex:1;min-width:120px;padding:12px 8px;border-radius:10px;border:2px solid var(--line);background:var(--card2);color:var(--ink);font-weight:800;cursor:pointer;font-size:14px;line-height:1.35}
+#wizBar5 button.active{border-color:var(--accent);background:var(--accent-soft)}
+#guardCopy{margin:12px 0;padding:14px 16px;border-radius:12px;line-height:1.6;font-weight:600;display:none}
+#guardCopy.bad{display:block;background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+#guardCopy.ok{display:block;background:var(--accent-soft);color:var(--ok);border:1px solid var(--ok)}
+#guardCopy.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+</style>
+<script>
+(function(){
+'use strict';
+var main=document.querySelector('main');if(!main)return;
+function cardWith(sel){var el=document.querySelector(sel);return el?el.closest('section.card'):null;}
+var part1=document.getElementById('part1Card');
+var upload=cardWith('#fileInput');
+var entries=cardWith('#rows');
+var download=cardWith('#xmlBtn');
+var faq=null;main.querySelectorAll('section.card').forEach(function(c){if(/Aam sawal|Common questions/.test(c.textContent))faq=c;});
+/* Part 3 card: ledger names block + entries table (sab Suspense) */
+var part3=document.createElement('section');part3.className='card';part3.id='part3Card';
+part3.innerHTML='<h2><span class="num">3</span> Part 3 — Ledger aur entries (pehle sab Suspense me)</h2><p>Ledger ke naam bilkul Tally jaise rakho. Import hui <b>saari entries pehle Suspense me hain</b> — agle Part 4 me narration dekh ke unka ledger badloge. Balance chain yahin check hoti hai: pichla balance + credit − debit = row ka balance. Mismatch hua to download band rahega, amount guess nahi hoga.</p>';
+if(upload){var lh=null;upload.querySelectorAll('h2').forEach(function(h){if(/Ledger names/.test(h.textContent))lh=h;});
+ if(lh){var node=lh;var move=[];while(node){var nxt=node.nextElementSibling;if(node.classList&&node.classList.contains('wizNav'))break;move.push(node);node=nxt;}move.forEach(function(n){part3.appendChild(n);});}}
+['summaryBox','checkLine','balanceGuard'].forEach(function(id){var el=document.getElementById(id);if(el)part3.appendChild(el);});
+if(entries){var th=entries.querySelector('.thead');if(th)part3.appendChild(th);var rw=document.getElementById('rows');if(rw)part3.appendChild(rw);var em=document.getElementById('empty');if(em)part3.appendChild(em);var rt=entries.querySelector('.rowtools');if(rt)part3.appendChild(rt);}
+/* Part 4 card: narration search/change + ledger mapping */
+var part4=document.createElement('section');part4.className='card';part4.id='part4Card';
+part4.innerHTML='<h2><span class="num">4</span> Part 4 — Narration dekh ke ledger badlo</h2><p>Upar narration me party ka naam search karo, sahi ledger likho, ek click me matching entries ka ledger badal jayega. Jo entries nahi badloge wo Suspense me rahengi.</p>';
+var susp=document.getElementById('suspPanel');if(susp)part4.appendChild(susp);
+var mapbox=document.getElementById('mapbox');if(mapbox)part4.appendChild(mapbox);
+var sl=document.getElementById('suspLedger');if(sl)sl.setAttribute('list','ledgerOptions');
+/* Purani entries card khali ho gayi, hata do; purani nav rows hata do */
+if(entries&&entries!==part3)entries.remove();
+document.querySelectorAll('.wizNav').forEach(function(n){n.remove();});
+main.insertBefore(part3,download||faq||null);
+main.insertBefore(part4,download||faq||null);
+/* Part 5 heading + balance guard copy */
+if(download){var dh=download.querySelector('h2');if(dh)dh.innerHTML='<span class="num">5</span> Part 5 — Export XML download karo';
+ var gc=document.createElement('div');gc.id='guardCopy';if(dh&&dh.nextSibling)download.insertBefore(gc,dh.nextSibling);else download.insertBefore(gc,download.firstChild);}
+if(part1){var p1h=part1.querySelector('h2');if(p1h)p1h.innerHTML='<span class="num">1</span> Part 1 — Ulti PDF sidhi karo, ya Skip karo';}
+if(upload){var uh=upload.querySelector('h2');if(uh)uh.innerHTML='<span class="num">2</span> Part 2 — PDF / statement import karo';}
+var screens=[part1,upload,part3,part4,download];
+var labels=['1️⃣ Part 1<br>Ulti PDF sidhi / Skip','2️⃣ Part 2<br>PDF import','3️⃣ Part 3<br>Ledger · Entries · Suspense','4️⃣ Part 4<br>Narration se ledger badlo','5️⃣ Part 5<br>Export XML'];
+var bar=document.createElement('nav');bar.id='wizBar5';bar.setAttribute('aria-label','Parts');
+bar.innerHTML=labels.map(function(l,i){return '<button type="button" data-screen="'+(i+1)+'">'+l+'</button>';}).join('')+'<button type="button" data-screen="faq" style="flex:0 1 110px">❓ Sawal</button>';
+main.insertBefore(bar,main.firstChild);
+var current=1;
+function apply(){
+ screens.forEach(function(s,i){if(s)s.classList.toggle('wiz-hidden',current!==i+1);});
+ if(faq)faq.classList.toggle('wiz-hidden',current!=='faq');
+ bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',String(current)===b.getAttribute('data-screen'));});
+}
+function show(n){current=n;apply();window.scrollTo({top:0,behavior:'smooth'});}
+window.__showPart=show;
+bar.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v=b.getAttribute('data-screen');show(v==='faq'?'faq':+v);});
+var nextLabels=['Next: Part 2 — PDF import →','Next: Part 3 — Ledger, entries, Suspense →','Next: Part 4 — Narration se ledger badlo →','Next: Part 5 — Export XML →'];
+screens.forEach(function(s,i){
+ if(!s)return;var row=document.createElement('div');row.className='wizNav';
+ if(i>0){var back=document.createElement('button');back.type='button';back.className='btn';back.textContent='← Peeche: Part '+i;back.addEventListener('click',function(){show(i);});row.appendChild(back);}
+ if(i<4){var next=document.createElement('button');next.type='button';next.className='btn primary';next.textContent=nextLabels[i];next.addEventListener('click',function(){show(i+2);});row.appendChild(next);}
+ if(i===4){var again=document.createElement('button');again.type='button';again.className='btn';again.textContent='Shuru se: Part 1';again.addEventListener('click',function(){show(1);});row.appendChild(again);}
+ s.appendChild(row);
+});
+if(faq){var fr=document.createElement('div');fr.className='wizNav';var fb=document.createElement('button');fb.type='button';fb.className='btn primary';fb.textContent='← Wapas Part 1';fb.addEventListener('click',function(){show(1);});fr.appendChild(fb);faq.appendChild(fr);}
+var skip=document.getElementById('p1Skip');if(skip)skip.addEventListener('click',function(){setTimeout(function(){show(2);},60);});
+/* Entries aate hi: Part 1 se aaye to seedha Part 3; Part 2 import ke baad bhi Part 3 */
+var wasRows=document.querySelectorAll('#rows .row').length;
+setInterval(function(){
+ var n=document.querySelectorAll('#rows .row').length;
+ if(n>0&&wasRows===0&&(current===1||current===2))show(3);
+ wasRows=n;
+ apply();
+ var g=document.getElementById('balanceGuard'),gc=document.getElementById('guardCopy');
+ if(g&&gc){gc.className=g.className;gc.innerHTML=g.innerHTML;}
+ var bad=g&&g.classList.contains('bad');
+ ['xmlBtn','xlsxBtn','csvBtn'].forEach(function(id){var b=document.getElementById(id);if(b&&bad)b.disabled=true;});
+},600);
+apply();
 })();
 </script>
 
