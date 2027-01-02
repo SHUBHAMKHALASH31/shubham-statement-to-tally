@@ -2224,7 +2224,7 @@ function checkChain(){
   var narration=inputs[1].value||'';
   if(debit>0&&credit>0)problems.push('Row '+(idx+1)+(narration?' ('+narration+')':'')+': debit aur credit dono bhare hain ('+fmt(debit)+' / '+fmt(credit)+'). Ek hi sahi hoga — statement dekh kar sudharo.');
   if(balance==null){if(debit||credit)noBalance++;return;}
-  if(prev==null){prev=balance-credit+debit;return;}
+  if(prev==null){prev=balance;return;}
   var expected=prev+credit-debit;checked++;
   if(Math.abs(expected-balance)>0.01){
    var swapped=prev-credit+debit;
