@@ -2070,7 +2070,7 @@ var D={
 'Search entries...':'Entries search karo...','Choose or write ledger name':'Ledger naam chuno ya likho','Paste ledger names here':'Ledger names yahan paste karo','Save':'Save karo','Cancel':'Cancel karo','Close':'Band karo','Delete':'Hatao','Remove':'Hatao','Add':'Jodo','entries':'entries','mapped':'mapped ho gayi','in Suspense':'Suspense me hain','cash (Contra)':'cash (Contra)','duplicates ignored':'duplicate entries ignore ki gayi','still in Suspense':'abhi Suspense me hain','ready to download':'download ke liye ready hai','Balance check passed.':'Balance check pass ho gaya.','Balance check failed.':'Balance check fail ho gaya — mismatch hai.','No balance was found in the statement, so the balance check could not run. Please review the entries carefully.':'Statement me balance nahi mila, isliye balance chain check nahi ho paya. Entries dhyan se khud check kar lo — amount guess nahi kiya gaya hai.'
 };
 var P=[
-[/(\d+) imported/g,'$1 ledger import ho gaye'],[/(\d+) selected/g,'$1 selected hain'],
+[/(\d+) imported/g,'$1 ledger import ho gaye'],[/(\d+) selected(?! hain)/g,'$1 selected hain'],
 [/(\d+) of (\d+) entries mapped · (\d+) not mapped yet \(will go to ([^)]+)\)/g,'$2 me se $1 entries mapped ho gayi · $3 abhi mapped nahi hain (wo $4 me jayengi)'],
 [/(\d+) entries found\./g,'$1 entries mil gayi.'],[/(\d+) duplicate entries were ignored\./g,'$1 duplicate entries ignore kar di gayi.'],
 [/(\d+) rows could not be read and were skipped\./g,'$1 rows padhi nahi ja saki, isliye skip kar di gayi.'],
@@ -2402,7 +2402,7 @@ if(entries){var th=entries.querySelector('.thead');if(th)part3.appendChild(th);v
 var part4=document.createElement('section');part4.className='card';part4.id='part4Card';
 part4.innerHTML='<h2><span class="num">4</span> Part 4 — Narration dekh ke ledger badlo</h2><p>Upar narration me party ka naam search karo, sahi ledger likho, ek click me matching entries ka ledger badal jayega. Jo entries nahi badloge wo Suspense me rahengi.</p>';
 var susp=document.getElementById('suspPanel');if(susp)part4.appendChild(susp);
-var mapbox=document.getElementById('mapbox');if(mapbox)part4.appendChild(mapbox);
+var mapbox=document.getElementById('mapBox');if(mapbox)part4.appendChild(mapbox);
 var sl=document.getElementById('suspLedger');if(sl)sl.setAttribute('list','ledgerOptions');
 /* Purani entries card khali ho gayi, hata do; purani nav rows hata do */
 if(entries&&entries!==part3){Array.prototype.slice.call(entries.children).forEach(function(n){if(n.tagName!=='H2')part3.appendChild(n);});entries.remove();}
